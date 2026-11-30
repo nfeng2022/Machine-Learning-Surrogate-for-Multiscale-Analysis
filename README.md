@@ -1,15 +1,15 @@
-# Machine Learning Surrogates for Finite-Strain Multiscale ($\mathrm{FE}^2$) Analysis
+# Machine Learning Surrogates for Finite-Strain Multiscale (FE²) Analysis
 
 [![Paper DOI](https://img.shields.io/badge/DOI-10.1016%2Fj.compstruc.2022.106742-1E3A5F)](https://doi.org/10.1016/j.compstruc.2022.106742)
 [![Journal](https://img.shields.io/badge/Computers%20%26%20Structures-Vol.%20263%20(2022)-0F766E)](https://www.sciencedirect.com/science/article/pii/S0045794922000025)
-[![Languages](https://img.shields.io/badge/MATLAB%20%7C%20Python%20(NumPy)-3.10%2B-2563EB)](#quick-start)
+[![Languages](https://img.shields.io/badge/MATLAB%20%7C%20Python%20(NumPy)-3.10%2B-2563EB)](#quick-start-matlab--python)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A trained **ResNet-1D-CNN deep neural network (DNN) constitutive surrogate** with **exact analytical backpropagation** for accelerating finite-strain two-scale computational homogenization ($\mathrm{FE}^2$) of periodic hyperelastic metamaterials and composites.
+A trained **ResNet-1D-CNN deep neural network (DNN) constitutive surrogate** with **exact analytical backpropagation** for accelerating finite-strain two-scale computational homogenization (FE²) of periodic hyperelastic metamaterials and composites.
 
 This repository accompanies:
 
-> **Nan Feng, Guodong Zhang, and Kapil Khandelwal**, *"Finite strain $\mathrm{FE}^2$ analysis with data-driven homogenization using deep neural networks"*, *Computers & Structures*, Vol. 263, 106742, 2022. DOI: [10.1016/j.compstruc.2022.106742](https://doi.org/10.1016/j.compstruc.2022.106742) *(preprint included in `paper/`)*.
+> **Nan Feng, Guodong Zhang, and Kapil Khandelwal**, *"Finite strain FE² analysis with data-driven homogenization using deep neural networks"*, *Computers & Structures*, Vol. 263, 106742, 2022. DOI: [10.1016/j.compstruc.2022.106742](https://doi.org/10.1016/j.compstruc.2022.106742) *(preprint included in `paper/`)*.
 
 ---
 
@@ -17,7 +17,7 @@ This repository accompanies:
 
 1. [Key Highlights & Methodology](#key-highlights--methodology)
 2. [Surrogate Architecture](#surrogate-architecture)
-3. [Multiscale Arch Benchmark ($\mathrm{FE}^2$ vs. DNN)](#multiscale-arch-benchmark-fe2-vs-dnn)
+3. [Multiscale Arch Benchmark (FE² vs. DNN)](#multiscale-arch-benchmark-fe-vs-dnn)
 4. [Surrogate Validation Metrics](#surrogate-validation-metrics)
 5. [Quick Start (MATLAB & Python)](#quick-start-matlab--python)
 6. [Repository Structure](#repository-structure)
@@ -28,16 +28,23 @@ This repository accompanies:
 
 ## Key Highlights & Methodology
 
-Direct finite-strain $\mathrm{FE}^2$ multiscale simulations require solving a nonlinear micro-scale Representative Volume Element (RVE) boundary value problem at **every macroscopic Gauss point** and **every Newton-Raphson iteration**, making large-scale nonlinear structural analysis computationally prohibitive.
+Direct finite-strain FE² multiscale simulations require solving a nonlinear micro-scale Representative Volume Element (RVE) boundary value problem at **every macroscopic Gauss point** and **every Newton-Raphson iteration**, making large-scale nonlinear structural analysis computationally prohibitive.
 
-This repository provides a drop-in **data-driven constitutive subroutine** trained on RVE homogenization data that directly maps the macroscopic Right Cauchy-Green deformation tensor $\bar{\mathbf{C}} = [\bar{C}_{11},\, \bar{C}_{21},\, \bar{C}_{22}]^\top$ to:
+This repository provides a drop-in **data-driven constitutive subroutine** trained on RVE homogenization data that directly maps the macroscopic Right Cauchy-Green deformation tensor $`\bar{\mathbf{C}} = [\bar{C}_{11},\, \bar{C}_{21},\, \bar{C}_{22}]^\top`$ to:
 
 1. **Macroscopic 2nd Piola-Kirchhoff stress**:
-   $$\bar{\mathbf{S}} = [\bar{S}_{11},\, \bar{S}_{21},\, \bar{S}_{22}]^\top = \mathcal{N}_{\theta}(\bar{\mathbf{C}})$$
-2. **Exact analytical material tangent stiffness** via explicit layer-by-layer Jacobian backpropagation through every fully connected, 1D-convolutional, ReLU, and residual skip layer:
-   $$\bar{\mathbb{C}}_M = \frac{\partial \bar{\mathbf{S}}}{\partial \bar{\mathbf{C}}} \in \mathbb{R}^{3 \times 3}$$
 
-Because $\bar{\mathbb{C}}_M$ is the **exact analytical derivative** of $\mathcal{N}_\theta(\bar{\mathbf{C}})$ (verified to $< 10^{-8}$ relative error against central finite differences), the surrogate preserves **quadratic Newton-Raphson convergence** when plugged into any macroscopic nonlinear finite-element solver — in both **MATLAB** (`trained_model/`) and **pure Python/NumPy** (`python/dnn_surrogate.py`).
+   ```math
+   \bar{\mathbf{S}} = \begin{bmatrix} \bar{S}_{11} & \bar{S}_{21} & \bar{S}_{22} \end{bmatrix}^\top = \mathcal{N}_{\theta}(\bar{\mathbf{C}})
+   ```
+
+2. **Exact analytical material tangent stiffness** via explicit layer-by-layer Jacobian backpropagation through every fully connected, 1D-convolutional, ReLU, and residual skip layer:
+
+   ```math
+   \bar{\mathbb{C}}_M = \frac{\partial \bar{\mathbf{S}}}{\partial \bar{\mathbf{C}}} \in \mathbb{R}^{3 \times 3}
+   ```
+
+Because $`\bar{\mathbb{C}}_M`$ is the **exact analytical derivative** of $`\mathcal{N}_\theta(\bar{\mathbf{C}})`$ (verified to $`< 10^{-8}`$ relative error against central finite differences), the surrogate preserves **quadratic Newton-Raphson convergence** when plugged into any macroscopic nonlinear finite-element solver — in both **MATLAB** (`trained_model/`) and **pure Python/NumPy** (`python/dnn_surrogate.py`).
 
 ---
 
@@ -56,13 +63,13 @@ flowchart LR
 
 ---
 
-## Multiscale Arch Benchmark ($\mathrm{FE}^2$ vs. DNN)
+## Multiscale Arch Benchmark (FE² vs. DNN)
 
 The trained DNN constitutive subroutine is embedded into a macroscopic finite-strain arch composed of a periodic two-phase hyperelastic microstructure (clover-shaped inclusion inside a hexagonal RVE):
 
 ![Multiscale Arch Problem Setup and Periodic RVE](arch_problem.png)
 
-Comparing all four components of the macroscopic 1st Piola-Kirchhoff stress tensor $\bar{\mathbf{P}} = [\bar{P}_{11}, \bar{P}_{12};\, \bar{P}_{21}, \bar{P}_{22}]$ on the deformed arch shows near-indistinguishable agreement between full $\mathrm{FE}^2$ homogenization and the DNN surrogate at a fraction of the computational cost:
+Comparing all four components of the macroscopic 1st Piola-Kirchhoff stress tensor $`\bar{\mathbf{P}} = [\bar{P}_{11}, \bar{P}_{12};\, \bar{P}_{21}, \bar{P}_{22}]`$ on the deformed arch shows near-indistinguishable agreement between full FE² homogenization and the DNN surrogate at a fraction of the computational cost:
 
 ![Macroscopic 1st Piola-Kirchhoff Stress Comparison: Homogenization vs DNN](arch_results.png)
 
@@ -72,10 +79,10 @@ Comparing all four components of the macroscopic 1st Piola-Kirchhoff stress tens
 
 Evaluated across all **100 finite-strain test states** archived in `testing_data/testing_data.mat` using the exact archived network weights (`trained_model/final_constrained_model_weights.mat`):
 
-| Homogenized Output Quantity | $R^2$ Score | Relative $L_2$ Error | Analytical Tangent vs. Central FD |
+| Homogenized Output Quantity | $`R^2`$ Score | Relative $`L_2`$ Error | Analytical Tangent vs. Central FD |
 | :--- | :---: | :---: | :---: |
-| **Macroscopic 2nd PK Stress $\bar{\mathbf{S}}$** (`3` components) | **`0.999999`** | **`0.0925%`** | — |
-| **Macroscopic Tangent $\bar{\mathbb{C}}_M = \partial \bar{\mathbf{S}} / \partial \bar{\mathbf{C}}$** (`9` components) | **`0.999424`** | **`2.2891%`** | **`< 1e-8` (exact)** |
+| **Macroscopic 2nd PK Stress** $`\bar{\mathbf{S}}`$ (`3` components) | **`0.999999`** | **`0.0925%`** | — |
+| **Macroscopic Tangent** $`\bar{\mathbb{C}}_M = \partial \bar{\mathbf{S}} / \partial \bar{\mathbf{C}}`$ (`9` components) | **`0.999424`** | **`2.2891%`** | **`< 1e-8` (exact)** |
 
 ![ResNet-1D-CNN Surrogate Validation Parity Plot](docs/dnn_surrogate_validation.png)
 
