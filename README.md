@@ -32,17 +32,17 @@ Direct finite-strain FE² multiscale simulations require solving a nonlinear mic
 
 This repository provides a drop-in **data-driven constitutive subroutine** trained on RVE homogenization data that directly maps the macroscopic Right Cauchy-Green deformation tensor $`\bar{\mathbf{C}} = [\bar{C}_{11},\, \bar{C}_{21},\, \bar{C}_{22}]^\top`$ to:
 
-1. **Macroscopic 2nd Piola-Kirchhoff stress**:
+**1. Macroscopic 2nd Piola-Kirchhoff stress**:
 
-   ```math
-   \bar{\mathbf{S}} = \begin{bmatrix} \bar{S}_{11} & \bar{S}_{21} & \bar{S}_{22} \end{bmatrix}^\top = \mathcal{N}_{\theta}(\bar{\mathbf{C}})
-   ```
+$$
+\bar{\mathbf{S}} = \begin{bmatrix} \bar{S}_{11} & \bar{S}_{21} & \bar{S}_{22} \end{bmatrix}^\top = \mathcal{N}_{\theta}(\bar{\mathbf{C}})
+$$
 
-2. **Exact analytical material tangent stiffness** via explicit layer-by-layer Jacobian backpropagation through every fully connected, 1D-convolutional, ReLU, and residual skip layer:
+**2. Exact analytical material tangent stiffness** via explicit layer-by-layer Jacobian backpropagation through every fully connected, 1D-convolutional, ReLU, and residual skip layer:
 
-   ```math
-   \bar{\mathbb{C}}_M = \frac{\partial \bar{\mathbf{S}}}{\partial \bar{\mathbf{C}}} \in \mathbb{R}^{3 \times 3}
-   ```
+$$
+\bar{\mathbb{C}}_M = \frac{\partial \bar{\mathbf{S}}}{\partial \bar{\mathbf{C}}} \in \mathbb{R}^{3 \times 3}
+$$
 
 Because $`\bar{\mathbb{C}}_M`$ is the **exact analytical derivative** of $`\mathcal{N}_\theta(\bar{\mathbf{C}})`$ (verified to $`< 10^{-8}`$ relative error against central finite differences), the surrogate preserves **quadratic Newton-Raphson convergence** when plugged into any macroscopic nonlinear finite-element solver — in both **MATLAB** (`trained_model/`) and **pure Python/NumPy** (`python/dnn_surrogate.py`).
 
