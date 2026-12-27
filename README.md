@@ -45,11 +45,12 @@ Direct vectorized Python finite-strain computational homogenization of 2×2 peri
 2. [Methodology & Surrogate Architecture](#methodology--surrogate-architecture)
 3. [Surrogate Model Training (PyTorch Sobolev)](#surrogate-model-training-pytorch-sobolev)
 4. [Quantitative Verification & Benchmarks](#quantitative-verification--benchmarks)
-5. [Quick Start](#quick-start)
-6. [Repository Structure](#repository-structure)
-7. [Verification & Tests](#verification--tests)
-8. [Citation](#citation)
-9. [License](#license)
+5. [Dependencies](#dependencies)
+6. [Quick Start](#quick-start)
+7. [Repository Structure](#repository-structure)
+8. [Verification & Tests](#verification--tests)
+9. [Citation](#citation)
+10. [License](#license)
 
 ---
 
@@ -182,6 +183,34 @@ Measured in pure Python/NumPy (`scripts/run_cpu_benchmark.py`, Apple Silicon CPU
 
 ---
 
+## Dependencies
+
+### Core Python Dependencies (FE² Solver, Homogenization, Inference & VTK Export)
+
+Tested continuously in GitHub Actions on **Python 3.10** and **Python 3.12** (`pyproject.toml`):
+
+| Package | Version | Purpose |
+| :--- | :---: | :--- |
+| **Python** | `>= 3.10` | Runtime environment |
+| **NumPy** | `>= 1.24` | Vectorized Q4/T3 kinematics, hyperelastic laws, pure-NumPy analytical DNN & Jacobian |
+| **SciPy** | `>= 1.10` | Sparse CSC assembly & `splu` solvers, MATLAB v5 `.mat` I/O, LHS sampling |
+| **Matplotlib** | `>= 3.7` | Validation parity plots, benchmark curves, CPU speedup plots, training diagnostics |
+| **h5py** | `>= 3.9` | Native reading of MATLAB v7.3 HDF5 training datasets (e.g., `rve_3phase_CSCM.mat`) |
+| **Pillow** | `>= 10.0` | Multi-panel animation compositing, tracked Point-A callout overlays, GIF export |
+
+> **Zero-dependency VTK export:** Writing `.vtu` and `.pvd` files (`fe2_surrogate/postprocess/vtk_exporter.py`) uses only Python's standard library + NumPy—no `vtk` or ParaView Python bindings are required to run simulations or export ParaView files.
+
+### Optional Dependencies
+
+| Component | Requirement | Needed For |
+| :--- | :---: | :--- |
+| **PyTorch** (`pip install -e ".[training]"`) | `torch >= 2.1` | Regular MSE & Sobolev H¹ surrogate training (`scripts/train_surrogate.py`, `scripts/run_architecture_study.py`). Supports CPU & CUDA in `float64` (CPU-only wheel: `pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"`). |
+| **pytest** (`pip install -e ".[dev]"`) | `pytest >= 7.4` | Running the 32-test verification suite (`pytest -v tests/`). |
+| **ParaView** *(external desktop/CLI tool)* | `ParaView >= 5.10` | Interactive GUI inspection of `.pvd`/`.vtu` files and headless `pvpython` rendering (`scripts/render_paraview.py`, `scripts/build_animations.py`). |
+| **MATLAB** *(optional legacy archive)* | `R2020b+` | Running the archived pure-MATLAB reference test driver (`dnn_material_test.m`). |
+
+---
+
 ## Quick Start
 
 ### 1. Installation
@@ -189,8 +218,13 @@ Measured in pure Python/NumPy (`scripts/run_cpu_benchmark.py`, Apple Silicon CPU
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+
+# Full installation (core FE2 solver + PyTorch training + pytest)
 pip install -r requirements.txt
 pip install -e .
+
+# Or lightweight core-only installation (FE2 solver, homogenization, NumPy inference & VTK export)
+# pip install -e .
 ```
 
 ### 2. Run Macroscale FE² Benchmarks (with ParaView `.vtu`/`.pvd` Export)
