@@ -87,24 +87,17 @@ To enforce **frame indifference (objectivity)** automatically without data augme
 
 ```mermaid
 flowchart TD
-    subgraph IN["1. Frame-Indifferent Input"]
-        direction LR
-        A["Macro Deformation<br/>F_bar (2×2)"] --> B["Optional Rotation Q(α)<br/>& C_bar = F'^T F' (3×1)"]
-        B --> C["Z-Score<br/>Normalize"]
-    end
+    A["1. Macro Deformation F_bar (2×2)  →  Optional Rotation Q(α) & C_bar = F'^T F' (3×1)  →  Z-Score Normalize"]
+    B["2. 3× ResNet-1D-CNN Blocks: FC(80, ReLU) + 2×Conv1D(k=2, c=32) + Residual Skip"]
+    C["3a. Linear Output FC(80→3) + Un-normalize<br/>2nd PK Stress S_bar (3×1)"]
+    D["3b. Matrix-Free Analytical Backpropagation<br/>Exact Material Tangent dS_bar / dC_bar (3×3)"]
+    E["4. Continuum Push-Forward & Un-rotate  →  1st PK Stress P_bar (4×1) & Mixed Tangent A_bar (4×4)"]
 
-    subgraph NET["2. Sobolev-Trained ResNet-1D-CNN Surrogate"]
-        direction LR
-        D["3× ResNet-1D-CNN Blocks<br/>FC(80, ReLU) + 2×Conv1D(k=2, c=32)<br/>+ Residual Skip Connection"] --> E["Linear Output<br/>FC(80→3) + Un-normalize<br/>S_bar (3×1)"]
-    end
-
-    subgraph OUT["3. Continuum Push-Forward"]
-        F["Push-Forward & Un-rotate<br/>1st PK Stress P_bar (4×1) & Mixed Tangent A_bar (4×4)"]
-    end
-
-    C --> D
-    E --> F
-    D -. "Exact Matrix-Free Analytical Jacobian dS/dC" .-> F
+    A --> B
+    B --> C
+    B -.-> D
+    C --> E
+    D -.-> E
 ```
 
 ---
