@@ -4,7 +4,7 @@
 [![Journal](https://img.shields.io/badge/Computers%20%26%20Structures-Vol.%20263%20(2022)-0F766E)](https://www.sciencedirect.com/science/article/pii/S0045794922000025)
 [![Python](https://img.shields.io/badge/Python-3.10%2B%20(NumPy%20%7C%20SciPy%20%7C%20PyTorch)-2563EB)](#quick-start)
 [![ParaView](https://img.shields.io/badge/Visualization-ParaView%20VTK%20(.vtu%20%2F%20.pvd)-7C3AED)](docs/PARAVIEW_GUIDE.md)
-[![Tests](https://img.shields.io/badge/Tests-31%20pytest%20checks%20passing-16A34A)](#verification--tests)
+[![Tests](https://github.com/nfeng2022/Machine-Learning-Surrogate-for-Multiscale-Analysis/actions/workflows/tests.yml/badge.svg)](https://github.com/nfeng2022/Machine-Learning-Surrogate-for-Multiscale-Analysis/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 A complete, end-to-end **Python + ParaView** computational mechanics and scientific machine learning (SciML) framework for **finite-strain two-scale computational homogenization ($\text{FE}^2$)** accelerated by **Sobolev-trained ResNet-1D-CNN constitutive surrogates** with **exact analytical material tangent backpropagation**.
@@ -212,6 +212,7 @@ run('dnn_material_test.m')
 
 ```text
 Machine-Learning-Surrogate-for-Multiscale-Analysis/
+├── .github/workflows/tests.yml          # GitHub Actions CI (Python 3.10 & 3.12 pytest)
 ├── fe2_surrogate/                       # Installable Python FE2 + SciML package
 │   ├── io/                              # FEAP/Abaqus mesh reader & .mat/.npz loader
 │   ├── fea/                             # Q4/T3 elements, Neo-Hookean, periodic RVE BCs,
