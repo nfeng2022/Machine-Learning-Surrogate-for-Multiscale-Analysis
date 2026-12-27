@@ -19,6 +19,7 @@ Supports:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import xml.etree.ElementTree as ET
 
@@ -229,6 +230,21 @@ def render_pvd_frames(
             pvs.Delete(reader)
 
     pvs.Delete(view)
+    meta_path = os.path.join(output_dir, "camera_meta.json")
+    with open(meta_path, "w", encoding="utf-8") as mf:
+        json.dump(
+            {
+                "width": int(width),
+                "height": int(height),
+                "cx": float(cx),
+                "cy_cam": float(cy_cam),
+                "half_h": float(half_h),
+                "bounds": [float(xmin), float(xmax), float(ymin), float(ymax)],
+                "frame_indices": [int(i) for i in frame_indices],
+            },
+            mf,
+            indent=2,
+        )
     print(f"Rendered {len(rendered_paths)} ParaView frames -> {output_dir} (range=[{cmin:.3g}, {cmax:.3g}])")
     return rendered_paths
 

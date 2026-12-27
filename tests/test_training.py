@@ -1,18 +1,22 @@
-"""Verification tests for PyTorch DNN architectures, Sobolev training, and NumPy export."""
+"""Verification tests for PyTorch DNN architectures, Sobolev training, HDF5 loading, and NumPy export."""
 
 from __future__ import annotations
 
+from pathlib import Path
+import h5py
 import numpy as np
 import pytest
 import torch
 
 from fe2_surrogate.benchmarks import DATA_DIR
-from fe2_surrogate.io.mat_loader import load_testing_data
+from fe2_surrogate.io.mat_loader import load_testing_data, load_training_dataset
 from fe2_surrogate.surrogate.architectures import ConstitutiveDNN
 from fe2_surrogate.surrogate.numpy_model import MultiscaleDNNSurrogate
 from fe2_surrogate.surrogate.training import (
     TrainingConfig,
     compute_batch_jacobian_colmajor,
+    evaluate_trained_model,
+    export_training_artifacts,
     train_constitutive_surrogate,
 )
 
@@ -85,3 +89,85 @@ def test_sobolev_and_regular_training_smoke(sobolev: bool, strategy: int) -> Non
     assert len(res.train_loss) == 15
     assert np.isfinite(res.train_loss[-1])
     assert res.train_loss[-1] < res.train_loss[0]
+
+
+def test_hdf5_dataset_loader_and_checkpoint_export(tmp_path: Path) -> None:
+    """Verify MATLAB v7.3 HDF5 loading (transposed layout), checkpoint/resume, and artifact export."""
+    C, S, CM = load_testing_data(DATA_DIR / "models" / "unit_cell_1_3phase" / "testing_data.mat")
+    h5_path = tmp_path / "synthetic_v73.mat"
+    with h5py.File(h5_path, "w") as f:
+        # Store in MATLAB v7.3 transposed column-major layout (D, N)
+        f.create_dataset("Cmac_train", data=C[:70].T)
+        f.create_dataset("Smac_train", data=S[:70].T)
+        f.create_dataset("CMmac_train", data=CM[:70].T)
+        f.create_dataset("Cmac_val", data=C[70:85].T)
+        f.create_dataset("Smac_val", data=S[70:85].T)
+        f.create_dataset("CMmac_val", data=CM[70:85].T)
+        f.create_dataset("Cmac_test", data=C[85:].T)
+        f.create_dataset("Smac_test", data=S[85:].T)
+        f.create_dataset("CMmac_test", data=CM[85:].T)
+
+    ds = load_training_dataset(h5_path)
+    assert ds.C_train.shape == (70, 3)
+    assert ds.CM_train is not None and ds.CM_train.shape == (70, 9)
+    assert ds.C_val is not None and ds.C_val.shape == (15, 3)
+    assert ds.C_test is not None and ds.C_test.shape == (15, 3)
+
+    out_dir = tmp_path / "run_out"
+    cfg = TrainingConfig(
+        block_type="block5",
+        hidden_dim=16,
+        num_filters=8,
+        sobolev=True,
+        scaling_strategy=2,
+        lambda_p=8e-4,
+        lambda_zero=1e-4,
+        epochs=8,
+        batch_size=32,
+        lr=5e-3,
+        checkpoint_dir=str(out_dir),
+        checkpoint_every=4,
+        seed=7,
+    )
+    res = train_constitutive_surrogate(
+        ds.C_train, ds.S_train, ds.CM_train, ds.C_val, ds.S_val, ds.CM_val, config=cfg
+    )
+    summary = export_training_artifacts(res, out_dir, ds.C_test, ds.S_test, ds.CM_test, save_plots=True)
+
+    assert (out_dir / "best_model.pt").exists()
+    assert (out_dir / "weights.mat").exists()
+    assert (out_dir / "norm_stat.mat").exists()
+    assert (out_dir / "training_history.csv").exists()
+    assert (out_dir / "predictions_and_history.mat").exists()
+    assert (out_dir / "training_curves.png").exists()
+    assert (out_dir / "evaluation_parity.png").exists()
+    assert summary["numpy_exported"] is True
+    assert summary["fd_tangent_rel_err"] < 1e-7
+
+    # Reload exported weights into pure-NumPy surrogate and check evaluation helper
+    reloaded = MultiscaleDNNSurrogate(
+        weights_path=out_dir / "weights.mat",
+        norm_path=out_dir / "norm_stat.mat",
+        block_type="block5",
+    )
+    S_np, _ = reloaded.predict_batch(ds.C_test)
+    metrics = evaluate_trained_model(res.model, res.norm_stat, ds.C_test, ds.S_test, ds.CM_test)
+    assert np.allclose(S_np, metrics["S_pred"], rtol=1e-12, atol=1e-12)
+
+    # Verify resume from checkpoint runs remaining epochs cleanly
+    cfg_resume = TrainingConfig(
+        block_type="block5",
+        hidden_dim=16,
+        num_filters=8,
+        sobolev=True,
+        scaling_strategy=2,
+        epochs=10,
+        batch_size=32,
+        lr=5e-3,
+        resume_from=str(out_dir / "best_model.pt"),
+        seed=7,
+    )
+    res2 = train_constitutive_surrogate(
+        ds.C_train, ds.S_train, ds.CM_train, ds.C_val, ds.S_val, ds.CM_val, config=cfg_resume
+    )
+    assert len(res2.train_loss) >= 2

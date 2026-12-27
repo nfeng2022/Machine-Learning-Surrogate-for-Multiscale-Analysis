@@ -75,8 +75,8 @@ def run_cooks_membrane(
 
     pvd_rve = None
     if export_rve_point_a:
-        # Element 189 (1-based) GP 1 is Point A in Paper Fig. 24 (twod_fe2_analysis.m)
-        fv_A = F_last[188, 0]
+        # Element 12 (1-based; 0-based index 11), GP 3 (0-based index 2) is Point A in Paper Figs. 24, 29, 34
+        fv_A = F_last[11, 2]
         F_A = np.array([[fv_A[0], fv_A[2]], [fv_A[1], fv_A[3]]], dtype=np.float64)
         F_A_rot = rotate_deformation_gradient(F_A, np.deg2rad(rot_deg))
         rve_solver = load_rve_solver("uc1", ini_incr=0.05, max_incr=0.1)

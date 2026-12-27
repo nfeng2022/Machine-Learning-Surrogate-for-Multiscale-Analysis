@@ -65,8 +65,8 @@ def run_half_arch(
 
     pvd_rve = None
     if export_rve_point_a:
-        # Paper Fig. 40 Point A: F = [1.2851, 0.0191; -0.0532, 0.8993] (or nearest GP in final step)
-        F_target_A = np.array([1.2851, 0.0191, -0.0532, 0.8993], dtype=np.float64)
+        # Paper Figs. 35 & 40 Point A (elem 18 / 0-based 17, GP 1): column-major F = [1.2851, -0.0532, 0.0191, 0.8993]
+        F_target_A = np.array([1.2851, -0.0532, 0.0191, 0.8993], dtype=np.float64)
         dists = np.linalg.norm(F_last.reshape(-1, 4) - F_target_A[None, :], axis=1)
         idx_a = int(np.argmin(dists))
         fv_A = F_last.reshape(-1, 4)[idx_a]

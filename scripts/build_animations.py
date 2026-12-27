@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
 import shutil
 import subprocess
 import sys
@@ -36,6 +37,7 @@ from fe2_surrogate.benchmarks import (
     make_half_arch_solver,
     make_shallow_arch_solver,
 )
+from fe2_surrogate.fea.elements import build_element_kinematics
 from fe2_surrogate.fea.macro_solver import MacroFE2Solver, MacroSolverConfig
 from fe2_surrogate.io.mesh_reader import read_macro_mesh
 from fe2_surrogate.postprocess import (
@@ -120,6 +122,65 @@ def _fig_to_pil(fig: plt.Figure) -> Image.Image:
     plt.close(fig)
     buf.seek(0)
     return Image.open(buf).convert("RGB")
+
+
+def _deformed_gp_coords(res, elem_idx: int, gp_idx: int) -> np.ndarray:
+    """Return deformed world coordinates (nsteps, 2) of a macro Gauss point across all steps."""
+    kin = build_element_kinematics(res.mesh)
+    N_gp = kin.N[elem_idx, gp_idx]
+    conn = kin.connectivity[elem_idx]
+    X_nodes = res.mesh.coords[conn]
+    coords = np.zeros((res.nsteps, 2), dtype=np.float64)
+    for s_idx, st in enumerate(res.steps):
+        coords[s_idx] = N_gp @ (X_nodes + st.nodal_disp[conn])
+    return coords
+
+
+def _project_world_to_pixel(xw: float, yw: float, meta: dict) -> Tuple[float, float]:
+    """Exact orthographic projection matching ParaView RenderView CameraParallelScale."""
+    scale = float(meta["height"]) / (2.0 * float(meta["half_h"]))
+    px = 0.5 * float(meta["width"]) + (xw - float(meta["cx"])) * scale
+    py = 0.5 * float(meta["height"]) - (yw - float(meta["cy_cam"])) * scale
+    return px, py
+
+
+def _draw_point_marker(
+    im: Image.Image,
+    px: float,
+    py: float,
+    label: str = "Point A",
+    offset: Tuple[int, int] = (34, 26),
+) -> Image.Image:
+    """Overlay a high-contrast target dot + leader + callout pill for Point A."""
+    out = im.copy()
+    draw = ImageDraw.Draw(out)
+    font = _load_font(13, bold=True)
+
+    # Compute label pill center clamped safely inside frame bounds (above colorbar band)
+    bbox = draw.textbbox((0, 0), label, font=font)
+    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+    pad_x, pad_y = 7, 4
+    box_w, box_h = tw + 2 * pad_x, th + 2 * pad_y
+
+    lx = min(max(px + offset[0], 8 + box_w / 2), out.width - 8 - box_w / 2)
+    ly = min(max(py + offset[1], 8 + box_h / 2), out.height - 62 - box_h / 2)
+    x0, y0 = int(round(lx - box_w / 2)), int(round(ly - box_h / 2))
+    x1, y1 = int(round(lx + box_w / 2)), int(round(ly + box_h / 2))
+
+    # Crisp white-haloed leader line
+    draw.line([(px, py), (lx, ly)], fill=(255, 255, 255), width=4)
+    draw.line([(px, py), (lx, ly)], fill=(220, 38, 38), width=2)
+
+    # High-contrast target ring at exact Gauss point (px, py)
+    r_outer, r_mid, r_inner = 7.5, 5.2, 2.2
+    draw.ellipse([px - r_outer, py - r_outer, px + r_outer, py + r_outer], fill=(255, 255, 255), outline=(15, 23, 42), width=1)
+    draw.ellipse([px - r_mid, py - r_mid, px + r_mid, py + r_mid], fill=(220, 38, 38))
+    draw.ellipse([px - r_inner, py - r_inner, px + r_inner, py + r_inner], fill=(255, 255, 255))
+
+    # Callout pill badge
+    draw.rounded_rectangle([x0, y0, x1, y1], radius=6, fill=(255, 255, 255), outline=(220, 38, 38), width=2)
+    draw.text((x0 + pad_x, y0 + pad_y - bbox[1]), label, fill=(185, 28, 28), font=font)
+    return out
 
 
 def build_shallow_arch_animation(pvpython: str, ref: dict) -> Tuple[Path, dict]:
@@ -241,12 +302,16 @@ def build_cooks_membrane_animation(pvpython: str, ref: dict) -> Tuple[Path, dict
         reference_F_last=ref["cook90_homo_F_last"], reference_P_last=ref["cook90_homo_P_last"],
     )
 
-    # Synchronized microscale 2x2 periodic RVE at Point A (elem 189, GP 0) across all 21 load ratios!
+    # Synchronized microscale 2x2 periodic RVE at Point A (Paper Figs. 24, 29, 34: elem 12 / 0-based 11, GP 2)
+    ele_a, gp_a = 11, 2
+    pts_a_0 = _deformed_gp_coords(res0, ele_a, gp_a)
+    pts_a_90 = _deformed_gp_coords(res90, ele_a, gp_a)
+
     rve = load_rve_solver("uc1", ini_incr=0.2, max_incr=0.5)
     rve_dir = WORK_DIR / "cooks" / "vtu_rve"
     rve_entries = []
     for s_idx, st in enumerate(res0.steps):
-        fv = st.ele_strain[188, 0]
+        fv = st.ele_strain[ele_a, gp_a]
         F_A = np.array([[fv[0], fv[2]], [fv[1], fv[3]]], dtype=np.float64)
         hres = rve.solve(F_A)
         fname = f"rve_A_{s_idx:04d}.vtu"
@@ -315,10 +380,19 @@ def build_cooks_membrane_animation(pvpython: str, ref: dict) -> Tuple[Path, dict
     composed: List[Image.Image] = []
     header_h = 84
 
+    meta0 = json.loads((WORK_DIR / "cooks" / "frames_0" / "camera_meta.json").read_text())
+    meta90 = json.loads((WORK_DIR / "cooks" / "frames_90" / "camera_meta.json").read_text())
+
     for idx, (f0, f90, fr) in enumerate(zip(frames0, frames90, frames_rve)):
         im0 = Image.open(f0).convert("RGB")
         im90 = Image.open(f90).convert("RGB")
         imr = Image.open(fr).convert("RGB")
+
+        px0, py0 = _project_world_to_pixel(pts_a_0[idx, 0], pts_a_0[idx, 1], meta0)
+        px90, py90 = _project_world_to_pixel(pts_a_90[idx, 0], pts_a_90[idx, 1], meta90)
+        im0 = _draw_point_marker(im0, px0, py0, label="Point A", offset=(40, 32))
+        im90 = _draw_point_marker(im90, px90, py90, label="Point A", offset=(40, 32))
+
         W = im0.width + im90.width + imr.width
         H = header_h + im0.height
         canvas = Image.new("RGB", (W, H), (255, 255, 255))
@@ -359,11 +433,12 @@ def build_arch_bridge_animation(pvpython: str, ref: dict) -> Tuple[Path, dict]:
         reference_F_last=ref["arch_homo_F_last"], reference_P_last=ref["arch_homo_P_last"],
     )
 
-    # Locate Point A GP matching Paper Fig. 40
-    F_target_A = np.array([1.2851, 0.0191, -0.0532, 0.8993], dtype=np.float64)
+    # Locate Point A GP matching Paper Figs. 35 & 40 (elem 18 / 0-based 17, GP 1)
+    F_target_A = np.array([1.2851, -0.0532, 0.0191, 0.8993], dtype=np.float64)
     F_last_flat = res.steps[-1].ele_strain.reshape(-1, 4)
     idx_a = int(np.argmin(np.linalg.norm(F_last_flat - F_target_A[None, :], axis=1)))
     ele_a, gp_a = divmod(idx_a, 4)
+    pts_a_arch = _deformed_gp_coords(res, ele_a, gp_a)
 
     rve = load_rve_solver("uc2", ini_incr=0.2, max_incr=0.5)
     rve_dir = WORK_DIR / "arch" / "vtu_rve"
@@ -420,9 +495,13 @@ def build_arch_bridge_animation(pvpython: str, ref: dict) -> Tuple[Path, dict]:
     composed: List[Image.Image] = []
     header_h = 84
 
+    meta_arch = json.loads((WORK_DIR / "arch" / "frames_macro" / "camera_meta.json").read_text())
+
     for idx, (fa, fr) in enumerate(zip(frames_arch, frames_rve)):
         ima = Image.open(fa).convert("RGB")
         imr = Image.open(fr).convert("RGB")
+        pxa, pya = _project_world_to_pixel(pts_a_arch[idx, 0], pts_a_arch[idx, 1], meta_arch)
+        ima = _draw_point_marker(ima, pxa, pya, label="Point A", offset=(-48, 30))
         W = ima.width + imr.width
         H = header_h + ima.height
         canvas = Image.new("RGB", (W, H), (255, 255, 255))
@@ -694,6 +773,13 @@ def build_static_publication_figures(pvpython: str, ref: dict) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build ParaView animations and publication figures.")
     parser.add_argument("--pvpython", type=str, default=None)
+    parser.add_argument(
+        "--only",
+        nargs="+",
+        choices=["all", "shallow", "cooks", "arch", "rve_modes", "figures"],
+        default=["all"],
+        help="Subset of artifacts to regenerate.",
+    )
     args = parser.parse_args()
 
     pvpython = _find_pvpython(args.pvpython)
@@ -701,12 +787,19 @@ def main() -> None:
     ANIM_DIR.mkdir(parents=True, exist_ok=True)
     WORK_DIR.mkdir(parents=True, exist_ok=True)
 
-    build_shallow_arch_animation(pvpython, ref)
-    build_cooks_membrane_animation(pvpython, ref)
-    build_arch_bridge_animation(pvpython, ref)
-    build_rve_modes_animation(pvpython)
-    build_static_publication_figures(pvpython, ref)
-    print("\nAll animations and static publication figures generated successfully!")
+    targets = set(args.only)
+    run_all = "all" in targets
+    if run_all or "shallow" in targets:
+        build_shallow_arch_animation(pvpython, ref)
+    if run_all or "cooks" in targets:
+        build_cooks_membrane_animation(pvpython, ref)
+    if run_all or "arch" in targets:
+        build_arch_bridge_animation(pvpython, ref)
+    if run_all or "rve_modes" in targets:
+        build_rve_modes_animation(pvpython)
+    if run_all or "figures" in targets:
+        build_static_publication_figures(pvpython, ref)
+    print("\nRequested animations and figures generated successfully!")
 
 
 if __name__ == "__main__":
