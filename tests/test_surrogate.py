@@ -10,14 +10,14 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "python"))
 
-from dnn_surrogate import MultiscaleDNNSurrogate as LegacySurrogate
+from dnn_surrogate import MultiscaleDNNSurrogate as WrapperSurrogate
 from fe2_surrogate.benchmarks import DATA_DIR, load_surrogate
 from fe2_surrogate.surrogate import MultiscaleDNNSurrogate, conv_1d, fc_layer
 
 
-def test_legacy_python_surrogate_accuracy() -> None:
-    """Backward-compatibility check for original ``python/dnn_surrogate.py``."""
-    model = LegacySurrogate()
+def test_python_surrogate_wrapper_accuracy() -> None:
+    """Verify default ``python/dnn_surrogate.py`` wrapper accuracy."""
+    model = WrapperSurrogate()
     res = model.evaluate_dataset()
     assert res["r2_S"] > 0.9999
     assert res["r2_CM"] > 0.999
@@ -36,7 +36,7 @@ def test_legacy_python_surrogate_accuracy() -> None:
 def test_all_archived_surrogates_accuracy_and_fd_jacobian(
     unit_cell: str, block_type: str, max_rel_S: float, max_rel_CM: float
 ) -> None:
-    """Verify accuracy on MATLAB testing_data.mat and exact analytical Jacobian vs central FD."""
+    """Verify accuracy on archived testing_data.mat and exact analytical Jacobian vs central FD."""
     model = load_surrogate(unit_cell, block_type=block_type)
     model_subdir = (
         "unit_cell_1_3phase"

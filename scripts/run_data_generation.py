@@ -1,7 +1,7 @@
 """CLI driver for generating RVE training/testing datasets via radial LHS homogenization.
 
-Ports ``lhs_sampling.m``, ``run.m``, ``uniform_grid_sampling_testset.m``, and
-``Get_CS_from_FP.m`` (Paper Section 4.1).
+Implements radial LHS sampling, uniform testing grid construction, and strain-driven
+RVE homogenization dataset generation (Paper Section 4.1).
 """
 
 from __future__ import annotations

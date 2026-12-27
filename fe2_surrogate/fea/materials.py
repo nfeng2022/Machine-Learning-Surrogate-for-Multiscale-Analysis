@@ -1,7 +1,6 @@
 """Regularized compressible Neo-Hookean hyperelastic constitutive law (finite strain).
 
-Ports ``mat_reg_neo_hookean_topopt.m``, ``pushr4f.m``, and ``strain_energy_uj.m``
-from CPSSL-FEA in fully vectorized NumPy form.
+Vectorized NumPy implementation of stress and mixed fourth-order tangent moduli.
 
 Free energy density (Paper Eq. A9, energy_id=2):
     psi(C) = 0.5 * kappa * (J - 1)^2 + 0.5 * mu * (I1_bar - 3)
@@ -37,7 +36,7 @@ class NeoHookeanMaterial:
 def _volumetric_energy(
     kb: np.ndarray, J: np.ndarray, energy_id: int
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Compute volumetric energy U(J), U'(J), and U''(J) matching ``strain_energy_uj.m``."""
+    """Compute volumetric energy U(J), U'(J), and U''(J) for regularized Neo-Hookean laws."""
     if energy_id == 1:
         u = kb * (J**2 - 1.0 - 2.0 * np.log(J)) * 0.25
         uj = kb * (J - 1.0 / J) * 0.5

@@ -1,4 +1,4 @@
-"""Input/output utilities for FEAP/Abaqus meshes and MATLAB .mat/HDF5 archives."""
+"""Input/output utilities for FE meshes and HDF5/.mat/.npz archives."""
 
 from fe2_surrogate.io.mesh_reader import MeshData, read_macro_mesh, read_unitcell_mesh
 from fe2_surrogate.io.mat_loader import (

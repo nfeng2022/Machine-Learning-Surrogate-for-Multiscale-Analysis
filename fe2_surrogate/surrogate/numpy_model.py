@@ -1,7 +1,7 @@
 """Pure-NumPy analytical forward & Jacobian engine for ResNet-1D-CNN FE2 surrogates.
 
-Faithfully reproduces ``model_reconstruct.m``, ``conv_1d.m``, ``fc_layer.m``, and
-the push-forward / microstructure-rotation operations in ``macro_element_fsolid_2d.m``.
+Implements Block Type 4 and Block Type 5 ResNet-1D-CNN forward propagation,
+exact analytical Jacobian backpropagation, and frame-indifferent push-forward / rotation.
 
 Uses matrix-free batched forward-mode analytical Jacobian propagation (pure BLAS GEMMs)
 that is mathematically identical to layer-by-layer Jacobian matrix multiplication
@@ -22,7 +22,7 @@ from fe2_surrogate.io.mat_loader import load_model_weights, load_norm_stat, load
 
 
 def fc_layer(x: np.ndarray, w: np.ndarray, b: np.ndarray, activation_flag: int) -> np.ndarray:
-    """Fully-connected layer with optional ReLU activation (ports ``fc_layer.m``)."""
+    """Fully-connected layer with optional ReLU activation."""
     y = w.T @ x + b
     if activation_flag == 1:
         y = np.maximum(y, 0.0)
@@ -30,7 +30,7 @@ def fc_layer(x: np.ndarray, w: np.ndarray, b: np.ndarray, activation_flag: int) 
 
 
 def _normalize_conv_kernel(w: np.ndarray, nci: int) -> np.ndarray:
-    """Restore 3D kernel shape (fs, nci, nco) after MATLAB/scipy squeezing."""
+    """Restore 3D kernel shape (fs, nci, nco) after scipy array squeezing."""
     w_arr = np.asarray(w, dtype=np.float64)
     if w_arr.ndim == 3:
         return w_arr
@@ -44,7 +44,7 @@ def _normalize_conv_kernel(w: np.ndarray, nci: int) -> np.ndarray:
 def conv_1d(x: np.ndarray, w: np.ndarray, b: np.ndarray, activation_flag: int) -> Tuple[np.ndarray, np.ndarray]:
     """1D convolution layer (equal padding, stride=1) with explicit layer Jacobian.
 
-    Exact port of ``conv_1d.m``:
+    1D convolution with right-biased equal padding and exact Jacobian:
         x:     (n, nci) or (n,)
         w:     (fs, nci, nco) (or squeezed)
         b:     (nco,) or scalar
@@ -121,7 +121,7 @@ def push_forward_stress_tangent(
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Push forward (S_sym, dS_sym/dC_sym) to 1st PK stress P and mixed tangent A = dP/dF.
 
-    Exact port of ``macro_element_fsolid_2d.m`` (Paper Eq. 13).
+    Continuum push-forward of stress and fourth-order tangent (Paper Eq. 13).
     """
     F = np.asarray(F_mac, dtype=np.float64).reshape(2, 2)
     S = np.array([[S_vec[0], S_vec[1]], [S_vec[1], S_vec[2]]], dtype=np.float64)
@@ -248,7 +248,7 @@ class MultiscaleDNNSurrogate:
 
         Returns:
             S:  (B, 3) macroscopic 2nd PK stress [S11, S21, S22].
-            CM: (B, 9) column-major 3x3 Jacobian dS/dC matching MATLAB ``model_reconstruct.m``.
+            CM: (B, 9) column-major 3x3 material tangent Jacobian dS/dC.
         """
         C_arr = np.asarray(C_batch, dtype=np.float64)
         if C_arr.ndim == 1:
@@ -398,7 +398,7 @@ class MultiscaleDNNSurrogate:
         return P[0], A[0]
 
     def evaluate_dataset(self, test_path: str | Path) -> Dict[str, Any]:
-        """Run surrogate across all samples in a MATLAB ``testing_data.mat`` file."""
+        """Run surrogate across all samples in a ``testing_data.mat`` archive."""
         C_test, S_true, CM_true = load_testing_data(test_path)
         S_pred, CM_pred = self.predict_batch(C_test)
 

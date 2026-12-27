@@ -24,7 +24,7 @@ def run_half_arch(
     output_dir: Path = REPO_ROOT / "results" / "half_arch",
     export_rve_point_a: bool = True,
 ) -> dict:
-    ref = np.load(DATA_DIR / "reference" / "matlab_reference_curves.npz")
+    ref = np.load(DATA_DIR / "reference" / "fe2_reference_curves.npz")
     solver = make_half_arch_solver(mode=mode, verbose=True)
     res = solver.solve()
     assert res.converged, "Half Arch benchmark failed to converge!"
@@ -44,8 +44,8 @@ def run_half_arch(
 
     print(
         f"\n[Half Arch | UC2 Hex Flower | {mode}] "
-        f"Crown deflection = {tip_disp[-1]:.6f} (MATLAB DNN: {-ref['arch_ann_disp'][-1]:.6f}, "
-        f"MATLAB Homo: {-ref['arch_homo_disp'][-1]:.6f}) | {res.elapsed_seconds:.2f}s"
+        f"Crown deflection = {tip_disp[-1]:.6f} (Direct FE2: {-ref['arch_homo_disp'][-1]:.6f}) "
+        f"| {res.elapsed_seconds:.2f}s"
     )
     print(
         f"  Field errors vs direct FE2: max(err_F)={err_F['max_pct']:.3f}% "

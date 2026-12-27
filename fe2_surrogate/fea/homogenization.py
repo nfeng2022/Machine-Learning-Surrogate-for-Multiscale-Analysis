@@ -1,8 +1,6 @@
 """Microscale finite-strain 1st-order computational homogenization solver.
 
-Ports ``homogenization_analysis.m``, ``newt_raphson_unitcell.m``,
-``assemble_micro_mesh.m``, ``assemble_element_matrices_micro.m``,
-``RVE_analysis.m``, and ``Get_CS_from_FP.m`` in vectorized NumPy/SciPy.
+Vectorized NumPy/SciPy solver for 1st-order periodic RVE homogenization.
 """
 
 from __future__ import annotations
@@ -50,7 +48,7 @@ def convert_fpa_to_cs_cm(
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Convert (F, P, A=dP/dF) to frame-invariant symmetric (C, S, dS_sym/dC_sym).
 
-    Exact port of ``Get_CS_from_FP.m``:
+    Pull-back from spatial (F, P, A) to material (C, S, dS/dC):
         F_vec: (4,)   [F11, F21, F12, F22]
         P_vec: (4,)   [P11, P21, P12, P22]
         A_mat: (4, 4) dP_vec / dF_vec
@@ -409,7 +407,7 @@ class HomogenizationSolver:
     def solve_with_polar_decomposition(self, F_mac: np.ndarray) -> HomogenizationResult:
         """Solve RVE homogenization in the rotation-free frame U and push forward by R.
 
-        Ports ``RVE_analysis.m``: F = R @ U => solve on U, then P = R P_U, A = R4 A_U R4^T.
+        Uses polar decomposition F = R @ U: solve on U, then P = R P_U, A = R4 A_U R4^T.
         """
         F_mat = np.asarray(F_mac, dtype=np.float64).reshape((2, 2), order="F") if F_mac.size == 4 and F_mac.ndim == 1 else np.asarray(F_mac, dtype=np.float64).reshape(2, 2)
         eigvals, eigvecs = np.linalg.eigh(F_mat.T @ F_mat)

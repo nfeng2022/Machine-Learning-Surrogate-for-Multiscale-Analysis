@@ -1,17 +1,12 @@
 """Regular MSE and Sobolev (H1) PyTorch training & evaluation for FE2 constitutive DNN surrogates.
 
-Ports the complete TensorFlow 1.x Sobolev training and post-processing pipeline
-(``3denseconv_derivative_constraint_every1res2.py``,
-``3denseconv_derivative_constraint_every1res_normal_final_rev1.py``, and
-``post_process_trained_model_constraint.py``) to modern PyTorch 2.x.
-
-Implements Paper Sections 3.3–3.5 and 4.1.3–4.5:
+Implements Paper Sections 3.3–3.5 and 4.1.3–4.5 in PyTorch 2.x:
     - Regular training: MSE loss on Z-score normalized 2nd PK stress S_hat
     - Sobolev training + Scaling Strategy 1: full-dataset normalization of dS/dC (Eq. 43)
     - Sobolev training + Scaling Strategy 2: mini-batch normalization of dS/dC (Eq. 45)
     - Optional stress-free reference constraint at C_0 = [1, 0, 1] -> S(C_0) = 0
     - Best-model tracking, periodic checkpointing & resume, early stopping, CSV logging
-    - Paper Table 3–6 relative-error threshold evaluation, MATLAB/NumPy weight export, & plots
+    - Paper Table 3–6 relative-error threshold evaluation, NumPy weight export, & plots
 """
 
 from __future__ import annotations
@@ -102,7 +97,7 @@ def resolve_device_and_dtype(device_req: str, dtype_req: str) -> Tuple[torch.dev
 def compute_batch_jacobian_colmajor(model: torch.nn.Module, x: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
     """Compute exact batched Jacobian dy/dx flattened in column-major order (B, 9).
 
-    Matches the exact ordering of MATLAB ``CM``:
+    Matches the column-major ordering of ``CM``:
         [dS1/dC1, dS2/dC1, dS3/dC1, dS1/dC2, dS2/dC2, dS3/dC2, dS1/dC3, dS2/dC3, dS3/dC3]
     """
     x_req = x.detach().requires_grad_(True)
@@ -493,7 +488,7 @@ def export_training_artifacts(
     CM_test: Optional[np.ndarray] = None,
     save_plots: bool = True,
 ) -> Dict[str, Any]:
-    """Export PyTorch checkpoint, CSV/NPZ history, MATLAB/NumPy weights, evaluation metrics & plots."""
+    """Export PyTorch checkpoint, CSV/NPZ history, pure-NumPy weights, evaluation metrics & plots."""
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -525,7 +520,7 @@ def export_training_artifacts(
             lr_v = result.lr_history[i] if i < len(result.lr_history) else 0.0
             w.writerow([i + 1, f"{result.train_loss[i]:.8e}", f"{result.val_loss[i]:.8e}", f"{result.train_mse[i]:.8e}", f"{result.val_mse[i]:.8e}", f"{lr_v:.6e}"])
 
-    # 3. Export MATLAB / NumPy weights for Block 4 & Block 5
+    # 3. Export pure-NumPy surrogate weights for Block 4 & Block 5
     summary: Dict[str, Any] = {"output_dir": str(out), "numpy_exported": False}
     if result.model.block_type in ("block4", "block5") and result.model.num_blocks == 3:
         weights_dict = result.model.export_numpy_weights()

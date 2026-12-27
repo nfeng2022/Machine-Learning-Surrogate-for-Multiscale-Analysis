@@ -1,9 +1,4 @@
-"""2D finite-element shape functions, quadrature rules, and vectorized kinematics.
-
-Ports ``quadr2d.m``, ``int2d.m``, ``interp2d.m``, ``shapef.m``, ``quadr2d_q3.m``,
-``interp2d_q3.m``, ``get_element_data_topopt_2mesh.m``, and
-``get_element_data_topopt_2mesh_q4_q3.m``.
-"""
+"""2D finite-element shape functions, quadrature rules, and vectorized kinematics."""
 
 from __future__ import annotations
 
@@ -42,7 +37,7 @@ class ElementKinematics:
 
 
 def gauss_quad_2d(int_pts: int) -> Tuple[np.ndarray, np.ndarray]:
-    """2D Gauss-Legendre quadrature on [-1, 1]^2 matching ``int2d.m`` ordering.
+    """2D Gauss-Legendre quadrature on [-1, 1]^2.
 
     Returns:
         pts: (lint, 2) natural coordinates (xi, eta)
@@ -54,7 +49,7 @@ def gauss_quad_2d(int_pts: int) -> Tuple[np.ndarray, np.ndarray]:
         return pts, wts
     if int_pts == 2:
         g = 1.0 / np.sqrt(3.0)
-        # Counter-clockwise order matching int2d.m: (-,-), (+,-), (+,+), (-,+)
+        # Counter-clockwise Gauss point ordering: (-,-), (+,-), (+,+), (-,+)
         pts = np.array([[-g, -g], [g, -g], [g, g], [-g, g]], dtype=np.float64)
         wts = np.ones(4, dtype=np.float64)
         return pts, wts
@@ -75,7 +70,7 @@ def gauss_quad_2d(int_pts: int) -> Tuple[np.ndarray, np.ndarray]:
 
 
 def triangle_quad_2d(int_pts: int) -> Tuple[np.ndarray, np.ndarray]:
-    """2D quadrature on the unit reference triangle matching ``quadr2d_q3.m``.
+    """2D Gauss quadrature on the unit reference triangle.
 
     Returns:
         bary: (lint, 3) barycentric coordinates (r, s, t = 1 - r - s)
@@ -124,7 +119,7 @@ def triangle_quad_2d(int_pts: int) -> Tuple[np.ndarray, np.ndarray]:
 def q4_shape_functions(xi: float, eta: float) -> Tuple[np.ndarray, np.ndarray]:
     """4-node bilinear quadrilateral shape functions and natural derivatives.
 
-    Matches ``shapef.m``:
+    Returns shape functions N and spatial derivatives dN/dx, dN/dy:
         N:     (4,)   shape functions
         dN_dxi: (2, 4) [dN/dxi; dN/deta]
     """
@@ -195,7 +190,7 @@ def build_element_kinematics(
         order = 1 if int_pts is None else int_pts
         bary, qwts = triangle_quad_2d(order)
         lint = len(qwts)
-        # Reference triangle derivatives matching interp2d_q3.m: N1=r, N2=s, N3=1-r-s
+        # Reference triangle derivatives: N1=r, N2=s, N3=1-r-s
         dN_dxi = np.array([[1.0, 0.0, -1.0], [0.0, 1.0, -1.0]], dtype=np.float64)
         J = np.einsum("eai,ja->eij", xl, dN_dxi)  # (nele, 2, 2)
         detJ = J[:, 0, 0] * J[:, 1, 1] - J[:, 0, 1] * J[:, 1, 0]
@@ -215,7 +210,7 @@ def build_element_kinematics(
     else:
         raise ValueError(f"Unsupported 2D element with nel={nel} nodes (expected 3 or 4).")
 
-    # Assemble Bm: (nele, lint, 4, 2*nel) matching get_element_data_topopt_2mesh.m
+    # Assemble vectorized displacement-gradient operator Bm: (nele, lint, 4, 2*nel)
     Bm = np.zeros((nele, lint, 4, 2 * nel), dtype=np.float64)
     Bm[:, :, 0, 0::2] = dN_dx_all[:, :, 0, :]  # d u_x / dx
     Bm[:, :, 1, 1::2] = dN_dx_all[:, :, 0, :]  # d u_y / dx

@@ -1,20 +1,19 @@
 """Production PyTorch training & evaluation CLI for FE2 constitutive DNN surrogates.
 
-Modernizes the TensorFlow 1.x Sobolev training and post-processing pipeline from
+Implements the complete constitutive surrogate training and evaluation pipeline from
 Feng, Zhang & Khandelwal (Computers & Structures 263, 2022, 106742):
     - Supports all 5 DNN block architectures from Paper Fig. 10 (``block1``–``block5``)
     - Supports Regular MSE and Sobolev H1 training with Scaling Strategy 1 (Eq. 43)
       and Scaling Strategy 2 (Eq. 45), plus optional stress-free reference constraint
-    - Loads MATLAB v7.3 HDF5 training archives (e.g. ``rve_3phase_CSCM.mat``),
-      MATLAB v5 ``.mat`` files, or NumPy ``.npz`` datasets from ``run_data_generation.py``
+    - Loads HDF5 / ``.mat`` archives or NumPy ``.npz`` datasets from ``run_data_generation.py``
     - Provides a ``--quick-demo`` mode for immediate end-to-end training verification
-    - Exports PyTorch checkpoints (``best_model.pt``), CSV/NPZ history, MATLAB/NumPy
-      weights (``weights.mat``, ``norm_stat.mat``) compatible with ``MultiscaleDNNSurrogate``
-      and ``trained_model/model_reconstruct.m``, Paper Table 3–6 error statistics, and plots.
+    - Exports PyTorch checkpoints (``best_model.pt``), CSV/NPZ history, pure-NumPy
+      weights (``weights.mat``, ``norm_stat.mat``) compatible with ``MultiscaleDNNSurrogate``,
+      Paper Table 3–6 error statistics, and diagnostic plots.
 
 Examples
 --------
-Full paper-scale Sobolev training on a MATLAB v7.3 HDF5 dataset:
+Full paper-scale Sobolev training on a large HDF5 / ``.mat`` dataset:
     python scripts/train_surrogate.py \\
         --dataset /path/to/rve_3phase_CSCM.mat \\
         --block-type block5 --scaling-strategy 2 --lambda-p 8e-4 \\
@@ -76,7 +75,7 @@ def main() -> None:
         "--dataset",
         type=Path,
         default=None,
-        help="Path to MATLAB .mat (v5 or v7.3 HDF5) or .npz dataset containing C, S, CM arrays.",
+        help="Path to HDF5 / .mat or .npz dataset containing C, S, CM arrays.",
     )
     parser.add_argument(
         "--quick-demo",
@@ -107,7 +106,7 @@ def main() -> None:
     parser.add_argument("--epochs", type=int, default=300)
     parser.add_argument("--batch-size", type=int, default=1024)
     parser.add_argument("--lr", type=float, default=1e-3)
-    parser.add_argument("--beta1", type=float, default=0.9, help="Adam beta1 (0.9 in paper, 0.99 in legacy TF scripts).")
+    parser.add_argument("--beta1", type=float, default=0.9, help="Adam beta1 decay rate.")
     parser.add_argument("--lr-factor", type=float, default=0.9)
     parser.add_argument("--lr-patience", type=int, default=50)
     parser.add_argument("--early-stopping", type=int, default=None, help="Early stopping patience (epochs).")

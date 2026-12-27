@@ -1,8 +1,7 @@
 """Radial Latin Hypercube Sampling and uniform grid dataset generation for FE2 surrogates.
 
-Ports ``design_of_experiments.m``, ``lhs_sampling.m``, ``get_boundary_point.m``,
-``uniform_grid_sampling_testset.m``, ``convert_lamb_theta_to_U.m``,
-``strain_driven_analysis.m``, and ``run.m`` (Paper Section 4.1, Figs. 7–8).
+Implements radial LHS sampling, uniform test grids, and strain-driven homogenization
+dataset generation (Paper Section 4.1, Figs. 7–8).
 """
 
 from __future__ import annotations
@@ -16,7 +15,7 @@ from fe2_surrogate.fea.homogenization import HomogenizationSolver, convert_fpa_t
 def design_of_experiments(
     method: str, n: int, m: int, rng: np.random.Generator | None = None
 ) -> np.ndarray:
-    """Generate experimental sample points in [0, 1]^m (ports ``design_of_experiments.m``).
+    """Generate experimental sample points in [0, 1]^m.
 
     Args:
         method: ``'mc'`` (Monte Carlo), ``'lmc'`` (Latin Hypercube), or ``'uf'`` (uniform factorial).
@@ -44,7 +43,7 @@ def design_of_experiments(
 def get_boundary_point(angle: float, lamb_min: float, lamb_max: float) -> Tuple[float, float]:
     """Intersect ray from (1, 1) at sweeping angle ``angle`` with box [lamb_min, lamb_max]^2.
 
-    Exact port of ``get_boundary_point.m`` (Paper Fig. 7).
+    Computes ray-to-box intersection in principal stretch space (Paper Fig. 7).
     """
     a, b = float(lamb_min), float(lamb_max)
     c, s = float(np.cos(angle)), float(np.sin(angle))
@@ -89,7 +88,7 @@ def get_boundary_point(angle: float, lamb_min: float, lamb_max: float) -> Tuple[
 def convert_lambda_theta_to_U(samples: np.ndarray) -> np.ndarray:
     """Map principal stretch parameters ``(lambda1, lambda2, theta)`` to symmetric U = Q Lambda Q^T.
 
-    Ports ``convert_lamb_theta_to_U.m`` (Paper Eq. 40).
+    Constructs symmetric right stretch tensor U from principal stretches and angle (Paper Eq. 40).
 
     Args:
         samples: (3, n) or (n, 3) array with columns/rows ``(lamb1, lamb2, theta)``.
@@ -121,7 +120,7 @@ def generate_radial_lhs_paths(
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Generate radial loading path endpoints in ``(lamb1, lamb2, theta)`` and proportional step sizes.
 
-    Ports ``lhs_sampling.m`` and path-length step scaling in ``run.m`` (Paper Section 4.1.1).
+    Generates LHS radial paths with path-length-proportional step allocation (Paper Section 4.1.1).
 
     Returns:
         endpoints: (n_paths, 3) array of ``[lamb1_end, lamb2_end, theta]``.
@@ -151,7 +150,7 @@ def generate_uniform_test_grid(
     lamb_min: float = 0.5,
     lamb_max: float = 2.0,
 ) -> np.ndarray:
-    """Generate uniform grid in ``[lamb_min, lamb_max]^2 x [0, pi/2)`` (ports ``uniform_grid_sampling_testset.m``)."""
+    """Generate uniform grid in ``[lamb_min, lamb_max]^2 x [0, pi/2)``."""
     lamb_vals = np.linspace(lamb_min, lamb_max, n_lambda)
     theta_vals = np.linspace(0.0, 0.5 * np.pi, n_theta, endpoint=False)
     l1, l2, th = np.meshgrid(lamb_vals, lamb_vals, theta_vals, indexing="xy")
@@ -168,7 +167,7 @@ def generate_training_dataset(
 ) -> Dict[str, np.ndarray]:
     """Run strain-driven radial-path homogenization to generate ``(Cmac, Smac, CMmac)`` training data.
 
-    Ports ``run.m`` + ``strain_driven_analysis.m`` + ``Get_CS_from_FP.m``.
+    Runs strain-driven RVE homogenization along each radial path and collects (C, S, dS/dC).
     """
     endpoints, step_sizes = generate_radial_lhs_paths(
         n_paths=n_paths,

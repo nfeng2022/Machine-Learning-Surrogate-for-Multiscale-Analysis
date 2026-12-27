@@ -234,8 +234,8 @@ def build_shallow_arch_animation(pvpython: str, ref: dict) -> Tuple[Path, dict]:
         # Synchronized snap-through load-displacement subplot
         fig, ax = plt.subplots(figsize=(9.6, 2.7), dpi=100)
         ax.axhline(0.0, color="#94A3B8", lw=0.9, ls="-")
-        ax.plot(u_homo, r_homo, color="#DC2626", lw=2.3, label="Direct FE² Homogenization (MATLAB)")
-        ax.plot(u_dnn, r_dnn, color="#2563EB", lw=2.0, ls="--", label="DNN Surrogate (Python)")
+        ax.plot(u_homo, r_homo, color="#DC2626", lw=2.3, label="Direct FE² Homogenization")
+        ax.plot(u_dnn, r_dnn, color="#2563EB", lw=2.0, ls="--", label="DNN Surrogate")
         ax.plot(u_dnn[: sidx + 1], r_dnn[: sidx + 1], color="#1D4ED8", lw=2.8)
         ax.scatter([u_dnn[sidx]], [r_dnn[sidx]], color="#F59E0B", edgecolor="#111827", s=95, zorder=6)
 
@@ -783,7 +783,7 @@ def main() -> None:
     args = parser.parse_args()
 
     pvpython = _find_pvpython(args.pvpython)
-    ref = np.load(DATA_DIR / "reference" / "matlab_reference_curves.npz")
+    ref = np.load(DATA_DIR / "reference" / "fe2_reference_curves.npz")
     ANIM_DIR.mkdir(parents=True, exist_ok=True)
     WORK_DIR.mkdir(parents=True, exist_ok=True)
 

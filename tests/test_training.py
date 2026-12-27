@@ -92,11 +92,11 @@ def test_sobolev_and_regular_training_smoke(sobolev: bool, strategy: int) -> Non
 
 
 def test_hdf5_dataset_loader_and_checkpoint_export(tmp_path: Path) -> None:
-    """Verify MATLAB v7.3 HDF5 loading (transposed layout), checkpoint/resume, and artifact export."""
+    """Verify HDF5 loading (transposed column-major layout), checkpoint/resume, and artifact export."""
     C, S, CM = load_testing_data(DATA_DIR / "models" / "unit_cell_1_3phase" / "testing_data.mat")
     h5_path = tmp_path / "synthetic_v73.mat"
     with h5py.File(h5_path, "w") as f:
-        # Store in MATLAB v7.3 transposed column-major layout (D, N)
+        # Store in transposed column-major HDF5 layout (D, N)
         f.create_dataset("Cmac_train", data=C[:70].T)
         f.create_dataset("Smac_train", data=S[:70].T)
         f.create_dataset("CMmac_train", data=CM[:70].T)

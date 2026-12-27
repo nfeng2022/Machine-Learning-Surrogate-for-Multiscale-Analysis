@@ -2,7 +2,7 @@
 
 Runs uniaxial tension, uniaxial compression, and simple shear for Unit Cell 1 (3-phase Q4)
 and Unit Cell 2 (2-phase hexagonal flower T3), comparing the DNN surrogate against direct
-homogenization and archived MATLAB reference curves.
+computational homogenization.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ def run_single_element_suite(
     n_steps_homo: int = 20,
     export_vtu_dir: Path | None = None,
 ) -> dict:
-    ref = np.load(DATA_DIR / "reference" / "matlab_reference_curves.npz")
+    ref = np.load(DATA_DIR / "reference" / "fe2_reference_curves.npz")
     tag = "uc1" if unit_cell in ("uc1", "unit_cell_1", "3phase") else "uc2"
     results = {}
 
@@ -43,13 +43,13 @@ def run_single_element_suite(
 
         ref_force_ann = ref[f"{ref_prefix}_ann_force"]
         ref_force_homo = ref[f"{ref_prefix}_homo_force"]
-        err_vs_matlab_ann = float(np.max(np.abs(force_dnn[-1] - ref_force_ann[-1])))
+        err_vs_ref_ann = float(np.max(np.abs(force_dnn[-1] - ref_force_ann[-1])))
         rel_vs_homo = 100.0 * abs(force_dnn[-1] - ref_force_homo[-1]) / abs(ref_force_homo[-1])
 
         print(
             f"[{tag.upper()} | {lc:11s}] DNN F_end = {force_dnn[-1]:10.4f} "
-            f"(MATLAB DNN: {ref_force_ann[-1]:10.4f}, diff={err_vs_matlab_ann:.2e} | "
-            f"MATLAB Homo: {ref_force_homo[-1]:10.4f}, rel={rel_vs_homo:.3f}%) "
+            f"(Ref DNN: {ref_force_ann[-1]:10.4f}, diff={err_vs_ref_ann:.2e} | "
+            f"Direct FE2: {ref_force_homo[-1]:10.4f}, rel={rel_vs_homo:.3f}%) "
             f"| lambda in [{lambdas.min():.3f}, {lambdas.max():.3f}] | {res_dnn.elapsed_seconds:.3f}s"
         )
 
@@ -67,7 +67,7 @@ def run_single_element_suite(
             force_h = res_h.sum_reaction(react_nodes, react_dof)
             print(
                 f"   Direct Python Homogenization ({n_steps_homo} steps): F_end = {force_h[-1]:10.4f} "
-                f"(diff vs MATLAB Homo = {abs(force_h[-1] - ref_force_homo[-1]):.3e}) | {res_h.elapsed_seconds:.2f}s"
+                f"(diff vs ref FE2 = {abs(force_h[-1] - ref_force_homo[-1]):.3e}) | {res_h.elapsed_seconds:.2f}s"
             )
             entry["disp_homo"] = disp_h
             entry["force_homo"] = force_h

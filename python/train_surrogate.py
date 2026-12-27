@@ -1,9 +1,9 @@
-"""Backward-compatible entry point for PyTorch Sobolev surrogate training.
+"""Convenience entry point for PyTorch Sobolev surrogate training.
 
 Delegates to :mod:`scripts.train_surrogate`, which implements all 5 DNN block
 architectures (Paper Fig. 10), Regular MSE & Sobolev H1 training (Scaling
-Strategies 1 & 2), MATLAB v7.3 HDF5 / .npz dataset loading, checkpointing,
-and direct weight export for ``MultiscaleDNNSurrogate`` and MATLAB ``model_reconstruct.m``.
+Strategies 1 & 2), HDF5 / .mat / .npz dataset loading, checkpointing,
+and direct weight export for ``MultiscaleDNNSurrogate``.
 """
 
 from __future__ import annotations

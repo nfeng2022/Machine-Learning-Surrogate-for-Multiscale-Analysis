@@ -18,7 +18,7 @@ This repository accompanies and reproduces the full research study in:
 ## Visual Highlights (ParaView Multiscale Animations)
 
 ### 1. Shallow Arch Snap-Through Buckling (Unit Cell 1 — 3-Phase Periodic Composite)
-Nonlinear finite-strain snap-through instability under crown displacement control (52 load steps), comparing the Python DNN surrogate against direct FE² homogenization across peak (State A), softening trough (State B), and inverted (State C) configurations:
+Nonlinear finite-strain snap-through instability under crown displacement control (52 load steps), comparing the DNN surrogate against direct FE² homogenization across peak (State A), softening trough (State B), and inverted (State C) configurations:
 
 ![Shallow Arch Snap-Through Buckling Animation](docs/animations/shallow_arch_snapthrough.gif)
 
@@ -41,7 +41,7 @@ Direct vectorized Python finite-strain computational homogenization of 2×2 peri
 
 ## Table of Contents
 
-1. [What's Inside (Full MATLAB → Python Port)](#whats-inside-full-matlab--python-port)
+1. [Framework Highlights](#framework-highlights)
 2. [Methodology & Surrogate Architecture](#methodology--surrogate-architecture)
 3. [Surrogate Model Training (PyTorch Sobolev)](#surrogate-model-training-pytorch-sobolev)
 4. [Quantitative Verification & Benchmarks](#quantitative-verification--benchmarks)
@@ -54,9 +54,9 @@ Direct vectorized Python finite-strain computational homogenization of 2×2 peri
 
 ---
 
-## What's Inside (Full MATLAB → Python Port)
+## Framework Highlights
 
-All MATLAB (`CPSSL-FEA`) and legacy TensorFlow 1.x scripts from the research study have been converted into a modular, fully vectorized, tested Python package (`fe2_surrogate`) with native ParaView `.vtu`/`.pvd` visualization:
+Built as a modular, fully vectorized, tested **Python + PyTorch** package (`fe2_surrogate`) with native ParaView `.vtu`/`.pvd` visualization:
 
 - **Microscale Computational Homogenization (`fe2_surrogate/fea/homogenization.py`, `rve_bc.py`, `materials.py`, `elements.py`)**:
   - Vectorized 2D plane-strain finite-strain assembly for **Q4** (4-node bilinear quad) and **T3** (3-node linear triangle) meshes with regularized compressible Neo-Hookean hyperelastic phases: $`\psi = \frac{1}{2}\kappa(J-1)^2 + \frac{\mu}{2}(\hat{I}_1 - 3)`$.
@@ -65,14 +65,14 @@ All MATLAB (`CPSSL-FEA`) and legacy TensorFlow 1.x scripts from the research stu
   - Latin Hypercube Sampling in $`(\alpha, \theta) \in [0, 2\pi) \times [0, \pi/2)`$ with proportional radial ray-to-box step allocation in principal stretch space $`[\bar{\lambda}_{\min}, \bar{\lambda}_{\max}]^2 = [0.5, 2.0]^2`$, plus uniform $`(\bar{\lambda}_1, \bar{\lambda}_2, \theta)`$ testing grids.
 - **Pure-NumPy Analytical DNN Surrogate (`fe2_surrogate/surrogate/numpy_model.py`)**:
   - Supports both **Block Type 4** and **Block Type 5** ResNet-1D-CNN architectures with **matrix-free batched forward-mode analytical Jacobian propagation** (`< 1e-8` vs. central FD, `< 1e-13` vs. PyTorch autograd), automatic frame indifference via $`(\bar{\mathbf{C}}, \bar{\mathbf{S}})`$, and exact microstructure rotation $`\mathbf{Q}(\alpha)`$.
-- **Modern PyTorch Sobolev (H¹) Training Suite (`fe2_surrogate/surrogate/architectures.py`, `training.py`, `scripts/train_surrogate.py`, `scripts/run_architecture_study.py`, `python/train_surrogate.py`)**:
-  - Implements **all 5 DNN architectures** from Paper Fig. 10 (exact Table 2 parameter counts: `13,523` / `14,006`), Regular MSE loss, and **Sobolev H¹ derivative-constrained training** with both **Scaling Strategy 1** (full-dataset, Eq. 43) and **Scaling Strategy 2** (mini-batch, Eq. 45), optional stress-free reference regularization, MATLAB v7.3 HDF5 & `.npz` dataset loading, best-model checkpointing/resume, CSV logging, Paper Table 3–6 error statistics, plots, and direct weight export to `.mat`/NumPy format.
+- **PyTorch Sobolev (H¹) Training Suite (`fe2_surrogate/surrogate/architectures.py`, `training.py`, `scripts/train_surrogate.py`, `scripts/run_architecture_study.py`, `python/train_surrogate.py`)**:
+  - Implements **all 5 DNN architectures** from Paper Fig. 10 (exact Table 2 parameter counts: `13,523` / `14,006`), Regular MSE loss, and **Sobolev H¹ derivative-constrained training** with both **Scaling Strategy 1** (full-dataset, Eq. 43) and **Scaling Strategy 2** (mini-batch, Eq. 45), optional stress-free reference regularization, `.npz` and HDF5 `.mat` dataset loading, best-model checkpointing/resume, CSV logging, Paper Table 3–6 error statistics, plots, and direct weight export for fast pure-NumPy inference.
 - **Macroscale Nonlinear FE² Solver (`fe2_surrogate/fea/macro_solver.py`)**:
   - Adaptive and fixed-step Newton-Raphson (load control and displacement control with tangent predictor) supporting both **DNN surrogate** and **direct nested homogenization** modes, preserving quadratic NR convergence (3–5 iterations to $`< 10^{-12}`$ energy norm).
 - **ParaView Visualization Pipeline (`fe2_surrogate/postprocess/vtk_exporter.py`, `scripts/render_paraview.py`, `scripts/build_animations.py`)**:
   - Zero-dependency VTK XML (`.vtu`) and time-series `.pvd` exporter for macro meshes (with nodal displacements, $`\bar{\mathbf{F}}`$, $`\bar{\mathbf{P}}`$, von Mises stress, $`J`$, stretches, and pointwise error contours) and periodically tiled $`N_x \times N_y`$ RVEs, plus headless `pvpython` rendering with tracked integration-point markers.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the complete file-by-file MATLAB/TF1-to-Python mapping and [docs/PARAVIEW_GUIDE.md](docs/PARAVIEW_GUIDE.md) for ParaView usage.
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the software architecture and mathematical conventions, and [docs/PARAVIEW_GUIDE.md](docs/PARAVIEW_GUIDE.md) for ParaView usage.
 
 ---
 
@@ -92,7 +92,7 @@ To enforce **frame indifference (objectivity)** automatically without data augme
 
 ## Surrogate Model Training (PyTorch Sobolev)
 
-The legacy TensorFlow 1.x Sobolev training and post-processing scripts (`3denseconv_derivative_constraint_*.py`, `post_process_trained_model*.py`) have been completely modernized into a float64-accurate PyTorch 2.x training pipeline:
+A float64-accurate **PyTorch 2.x** training and post-processing pipeline is provided for training constitutive surrogates from RVE homogenization datasets:
 
 - **Primary CLI:** `scripts/train_surrogate.py` (also mirrored at `python/train_surrogate.py`)
 - **Paper Tables 2–6 Architecture Study:** `scripts/run_architecture_study.py`
@@ -112,13 +112,13 @@ Given training triples $`(\bar{\mathbf{C}}^{(r)}, \bar{\mathbf{S}}^{(r)}, \bar{\
 
 ### Supported Architectures (Paper Fig. 10 & Table 2)
 
-| CLI Flag (`--block-type`) | Block Composition (3 Repeated Blocks, 80 Neurons, 32 Filters, k=2) | Trainable Parameters | NumPy/MATLAB Export |
+| CLI Flag (`--block-type`) | Block Composition (3 Repeated Blocks, 80 Neurons, 32 Filters, k=2) | Trainable Parameters | Export Formats |
 | :--- | :--- | :---: | :---: |
 | `block1` | Feedforward FC (`Dense → ReLU`) | `13,523` | PyTorch `.pt` |
 | `block2` | Residual FC (`Dense → ReLU + Skip`) | `13,523` | PyTorch `.pt` |
 | `block3` | `FC → Conv1D(32, ReLU) → Conv1D(1)` (no skip) | `14,006` | PyTorch `.pt` |
-| `block4` | `FC → Conv1D(32, ReLU) → Conv1D(1) + Skip` | `14,006` | `.pt` + `weights.mat` / `norm_stat.mat` |
-| `block5` *(Paper Best)* | `Conv1D(32, ReLU) → Conv1D(1) + Skip → FC` | `14,006` | `.pt` + `weights.mat` / `norm_stat.mat` |
+| `block4` | `FC → Conv1D(32, ReLU) → Conv1D(1) + Skip` | `14,006` | `.pt` + NumPy/FE² `weights.mat` & `norm_stat.mat` |
+| `block5` *(Paper Best)* | `Conv1D(32, ReLU) → Conv1D(1) + Skip → FC` | `14,006` | `.pt` + NumPy/FE² `weights.mat` & `norm_stat.mat` |
 
 ### Training Commands & Exported Artifacts
 
@@ -126,22 +126,22 @@ Given training triples $`(\bar{\mathbf{C}}^{(r)}, \bar{\mathbf{S}}^{(r)}, \bar{\
 # 1. Quick end-to-end Sobolev H1 demo (runs in seconds on archived UC1 states)
 python scripts/train_surrogate.py --quick-demo --unit-cell uc1 --block-type block5 --epochs 100
 
-# 2. Full paper-scale Sobolev training on a MATLAB v7.3 HDF5 archive (e.g. rve_3phase_CSCM.mat)
+# 2. Generate a fresh RVE homogenization dataset via radial LHS and train directly on the .npz archive
+python scripts/run_data_generation.py --unit-cell uc1 --n-paths 20 --nsteps-min 10 --output results/uc1_dataset.npz
+python scripts/train_surrogate.py --dataset results/uc1_dataset.npz --block-type block5 --epochs 500
+
+# 3. Full paper-scale Sobolev training on a large HDF5 / .mat archive (e.g. 2.5M samples)
 python scripts/train_surrogate.py \
     --dataset /path/to/rve_3phase_CSCM.mat \
     --block-type block5 --scaling-strategy 2 --lambda-p 8e-4 \
     --epochs 3000 --batch-size 1024 --lr 1e-3 --device auto \
     --output-dir results/uc1_block5_sobolev
 
-# 3. Generate a fresh RVE dataset via radial LHS and train directly on the .npz archive
-python scripts/run_data_generation.py --unit-cell uc1 --n-paths 20 --nsteps-min 10 --output results/uc1_dataset.npz
-python scripts/train_surrogate.py --dataset results/uc1_dataset.npz --block-type block5 --epochs 500
-
 # 4. Reproduce the Paper Sections 4.4–4.5 architecture & Regular vs. Sobolev study (Blocks 1–5)
 python scripts/run_architecture_study.py --quick-demo --epochs 60
 ```
 
-Each training run automatically writes `best_model.pt` (resumable via `--resume`), `weights.mat` & `norm_stat.mat` (direct drop-in for `MultiscaleDNNSurrogate` and MATLAB `trained_model/model_reconstruct.m`), `training_history.csv`, `predictions_and_history.mat`, `training_curves.png`, `evaluation_parity.png`, and prints the full Paper Table 3–6 error-threshold report alongside an analytical-vs-FD tangent check.
+Each training run automatically writes `best_model.pt` (resumable via `--resume`), `weights.mat` & `norm_stat.mat` (direct drop-in for `MultiscaleDNNSurrogate`), `training_history.csv`, `predictions_and_history.mat`, `training_curves.png`, `evaluation_parity.png`, and prints the full Paper Table 3–6 error-threshold report alongside an analytical-vs-FD tangent check.
 
 ---
 
@@ -159,14 +159,14 @@ Evaluated across the 100 finite-strain states in `data/models/*/testing_data.mat
 
 ![Surrogate Parity Validation Plot](docs/dnn_surrogate_validation.png)
 
-### Macroscale Nonlinear FE² Benchmarks (Python vs. MATLAB & Direct Homogenization)
+### Macroscale Nonlinear FE² Benchmarks (DNN Surrogate vs. Direct Homogenization)
 
-| Structural Benchmark | RVE / Mesh | Steps | Python DNN Final Metric | MATLAB DNN Reference | Max Abs Diff (Py vs. MATLAB) | Direct FE² Homogenization | Max Field Error ($`\bar{\mathbf{F}}`$ / $`\bar{\mathbf{P}}`$) |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Cook's Membrane (0°)** | UC1 / 200 Q4 | 12 | Tip $`u_y = 18.398011`$ | `18.398011` | **`7.1e-15`** | `18.404800` | `0.11%` / `3.27%` |
-| **Cook's Membrane (90°)** | UC1 / 200 Q4 | 12 | Tip $`u_y = 18.743339`$ | `18.743339` | **`4.4e-15`** | `18.753801` | `0.12%` / `3.53%` |
-| **Half Arch Bridge** | UC2 / 629 Q4 | 12 | Crown $`u_y = -29.746577`$ | `-29.746577` | **`3.9e-14`** | `-29.718373` | `0.12%` / `11.39%` |
-| **Shallow Arch Snap-Through** | UC1 / 640 Q4 | 52 | Final $`R = 0.201186`$ | `0.201186` | **`2.1e-14`** | `0.202157` | `0.06%` / `9.87%` |
+| Structural Benchmark | RVE / Mesh | Steps | DNN Surrogate Metric | Direct FE² Homogenization | Relative Metric Diff | Max Field Error ($`\bar{\mathbf{F}}`$ / $`\bar{\mathbf{P}}`$) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Cook's Membrane (0°)** | UC1 / 200 Q4 | 12 | Tip $`u_y = 18.398011`$ | `18.404800` | **`0.037%`** | `0.11%` / `3.27%` |
+| **Cook's Membrane (90°)** | UC1 / 200 Q4 | 12 | Tip $`u_y = 18.743339`$ | `18.753801` | **`0.056%`** | `0.12%` / `3.53%` |
+| **Half Arch Bridge** | UC2 / 629 Q4 | 12 | Crown $`u_y = -29.746577`$ | `-29.718373` | **`0.095%`** | `0.12%` / `11.39%` |
+| **Shallow Arch Snap-Through** | UC1 / 640 Q4 | 52 | Final $`R = 0.201186`$ | `0.202157` | **`0.480%`** | `0.06%` / `9.87%` |
 
 ![Multiscale Benchmarks Load-Displacement Summary](docs/benchmarks_summary.png)
 
@@ -193,9 +193,9 @@ Tested continuously in GitHub Actions on **Python 3.10** and **Python 3.12** (`p
 | :--- | :---: | :--- |
 | **Python** | `>= 3.10` | Runtime environment |
 | **NumPy** | `>= 1.24` | Vectorized Q4/T3 kinematics, hyperelastic laws, pure-NumPy analytical DNN & Jacobian |
-| **SciPy** | `>= 1.10` | Sparse CSC assembly & `splu` solvers, MATLAB v5 `.mat` I/O, LHS sampling |
+| **SciPy** | `>= 1.10` | Sparse CSC assembly & `splu` solvers, `.mat` archive I/O, LHS sampling |
 | **Matplotlib** | `>= 3.7` | Validation parity plots, benchmark curves, CPU speedup plots, training diagnostics |
-| **h5py** | `>= 3.9` | Native reading of MATLAB v7.3 HDF5 training datasets (e.g., `rve_3phase_CSCM.mat`) |
+| **h5py** | `>= 3.9` | Reading HDF5 / `.mat` training archives |
 | **Pillow** | `>= 10.0` | Multi-panel animation compositing, tracked Point-A callout overlays, GIF export |
 
 > **Zero-dependency VTK export:** Writing `.vtu` and `.pvd` files (`fe2_surrogate/postprocess/vtk_exporter.py`) uses only Python's standard library + NumPy—no `vtk` or ParaView Python bindings are required to run simulations or export ParaView files.
@@ -207,7 +207,6 @@ Tested continuously in GitHub Actions on **Python 3.10** and **Python 3.12** (`p
 | **PyTorch** (`pip install -e ".[training]"`) | `torch >= 2.1` | Regular MSE & Sobolev H¹ surrogate training (`scripts/train_surrogate.py`, `scripts/run_architecture_study.py`). Supports CPU & CUDA in `float64` (CPU-only wheel: `pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.1"`). |
 | **pytest** (`pip install -e ".[dev]"`) | `pytest >= 7.4` | Running the 32-test verification suite (`pytest -v tests/`). |
 | **ParaView** *(external desktop/CLI tool)* | `ParaView >= 5.10` | Interactive GUI inspection of `.pvd`/`.vtu` files and headless `pvpython` rendering (`scripts/render_paraview.py`, `scripts/build_animations.py`). |
-| **MATLAB** *(optional legacy archive)* | `R2020b+` | Running the archived pure-MATLAB reference test driver (`dnn_material_test.m`). |
 
 ---
 
@@ -270,14 +269,6 @@ print("Homogenized 1st PK stress P:", hres.P_mac)
 python scripts/build_animations.py --pvpython /Applications/ParaView-5.10.1.app/Contents/bin/pvpython
 ```
 
-### 5. Original MATLAB Reference Usage
-
-The original pure-MATLAB surrogate implementation remains archived in `trained_model/` and `dnn_material_test.m`:
-
-```matlab
-run('dnn_material_test.m')
-```
-
 ---
 
 ## Repository Structure
@@ -285,8 +276,8 @@ run('dnn_material_test.m')
 ```text
 Machine-Learning-Surrogate-for-Multiscale-Analysis/
 ├── .github/workflows/tests.yml          # GitHub Actions CI (Python 3.10 & 3.12 pytest)
-├── fe2_surrogate/                       # Installable Python FE2 + SciML package
-│   ├── io/                              # FEAP/Abaqus mesh reader & .mat (v5/v7.3 HDF5)/.npz loader
+├── fe2_surrogate/                       # Installable Python FE2 + PyTorch SciML package
+│   ├── io/                              # Mesh reader & HDF5/.mat/.npz dataset loader
 │   ├── fea/                             # Q4/T3 elements, Neo-Hookean, periodic RVE BCs,
 │   │                                    # microscale homogenization, macroscale FE2 solver
 │   ├── surrogate/                       # Pure-NumPy analytical surrogate (Block 4 & 5)
@@ -308,10 +299,10 @@ Machine-Learning-Surrogate-for-Multiscale-Analysis/
 ├── data/
 │   ├── meshes/                          # Macro BVP & micro RVE meshes (UC1 Q4, UC2 T3)
 │   ├── models/                          # Archived Sobolev-trained weights (UC1 & UC2)
-│   └── reference/                       # Extracted MATLAB reference curves & fields
+│   └── reference/                       # Direct FE2 benchmark reference curves & fields
 ├── tests/                               # 32-test pytest verification suite
 ├── docs/
-│   ├── ARCHITECTURE.md                  # Detailed MATLAB/TF1-to-Python architecture guide
+│   ├── ARCHITECTURE.md                  # Software architecture & mathematical reference
 │   ├── PARAVIEW_GUIDE.md                # ParaView GUI & headless rendering guide
 │   ├── animations/                      # Generated ParaView multiscale GIF animations
 │   ├── surrogate_architecture.png       # Frame-indifferent surrogate & analytical tangent schematic
@@ -319,11 +310,6 @@ Machine-Learning-Surrogate-for-Multiscale-Analysis/
 │   ├── benchmarks_summary.png           # Load-displacement & stretch-envelope summary
 │   └── cpu_speedup.png                  # CPU speedup plots (UC1 & UC2)
 ├── python/                              # Convenience wrappers (dnn_surrogate.py, train_surrogate.py)
-├── trained_model/                       # Original MATLAB reference surrogate (.m & .mat)
-├── testing_data/                        # Original 100-state testing_data.mat
-├── dnn_material_test.m                  # Original MATLAB test driver
-├── arch_problem.png                     # Archived paper reference figure (arch setup)
-├── arch_results.png                     # Archived paper reference figure (arch stress comparison)
 ├── paper/                               # Published Computers & Structures (2022) PDF
 ├── pyproject.toml
 ├── requirements.txt
@@ -334,7 +320,7 @@ Machine-Learning-Surrogate-for-Multiscale-Analysis/
 
 ## Verification & Tests
 
-Run the full 32-test verification suite covering analytical vs. finite-difference tangents, Neo-Hookean laws, Q4/T3 kinematics, periodic microscale homogenization against MATLAB `testing_data.mat`, LHS sampling, MATLAB v7.3 HDF5 dataset loading, PyTorch Sobolev training, checkpointing/resume & export parity, all four macroscopic nonlinear FE² benchmarks against MATLAB reference curves, and VTK/ParaView export:
+Run the full 32-test verification suite covering analytical vs. finite-difference tangents, Neo-Hookean laws, Q4/T3 kinematics, periodic microscale homogenization against benchmark test states, LHS sampling, HDF5 / `.npz` dataset loading, PyTorch Sobolev training, checkpointing/resume & export parity, all four macroscopic nonlinear FE² benchmarks against direct homogenization references, and VTK/ParaView export:
 
 ```bash
 pytest -v tests/

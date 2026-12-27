@@ -56,8 +56,8 @@ def test_rve_homogenization_periodicity_and_fd_tangent(unit_cell: str) -> None:
         ("uc2", "unit_cell_2_hex_flower"),
     ],
 )
-def test_rve_homogenization_matches_matlab_testing_data(unit_cell: str, model_dir: str) -> None:
-    """Verify Python microscale homogenization reproduces archived MATLAB testing_data.mat to <1e-7."""
+def test_rve_homogenization_matches_reference_testing_data(unit_cell: str, model_dir: str) -> None:
+    """Verify Python microscale homogenization reproduces reference testing_data.mat to <1e-6."""
     C_test, S_true, CM_true = load_testing_data(DATA_DIR / "models" / model_dir / "testing_data.mat")
     solver = load_rve_solver(unit_cell, ini_incr=0.2, max_incr=0.5)
 
@@ -73,5 +73,5 @@ def test_rve_homogenization_matches_matlab_testing_data(unit_cell: str, model_di
         assert np.allclose(C_out, C_vec, rtol=1e-10, atol=1e-10)
         rel_S = np.linalg.norm(S_out - S_true[idx]) / np.linalg.norm(S_true[idx])
         rel_CM = np.linalg.norm(CM_out - CM_true[idx]) / np.linalg.norm(CM_true[idx])
-        assert rel_S < 1e-6, f"{unit_cell} sample {idx}: S mismatch vs MATLAB ({rel_S})"
-        assert rel_CM < 1e-5, f"{unit_cell} sample {idx}: CM mismatch vs MATLAB ({rel_CM})"
+        assert rel_S < 1e-6, f"{unit_cell} sample {idx}: S mismatch vs reference ({rel_S})"
+        assert rel_CM < 1e-5, f"{unit_cell} sample {idx}: CM mismatch vs reference ({rel_CM})"

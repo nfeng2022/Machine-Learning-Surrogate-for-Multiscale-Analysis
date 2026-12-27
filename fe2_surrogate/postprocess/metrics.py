@@ -1,8 +1,4 @@
-"""Field post-processing, error statistics, principal stretches, and nodal smoothing.
-
-Ports ``compute_error_statistics.m``, ``stretch_poisson_macro.m``, and
-Gauss-point-to-node field extrapolation/averaging.
-"""
+"""Field post-processing, error statistics, principal stretches, and nodal smoothing."""
 
 from __future__ import annotations
 
@@ -66,7 +62,7 @@ def compute_field_relative_error(
     predicted: np.ndarray,
     val_zero: float = 1e-5,
 ) -> Dict[str, np.ndarray | float]:
-    """Compute pointwise L2 relative error statistics matching ``compute_error_statistics.m`` (Eq. 39).
+    """Compute pointwise L2 relative error statistics (Paper Eq. 39).
 
     Args:
         reference: (..., d) reference tensor vectors (e.g. from direct homogenization)

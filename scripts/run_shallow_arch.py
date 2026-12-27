@@ -22,7 +22,7 @@ def run_shallow_arch(
     mode: str = "dnn",
     output_dir: Path = REPO_ROOT / "results" / "shallow_arch",
 ) -> dict:
-    ref = np.load(DATA_DIR / "reference" / "matlab_reference_curves.npz")
+    ref = np.load(DATA_DIR / "reference" / "fe2_reference_curves.npz")
     solver = make_shallow_arch_solver(mode=mode, verbose=True)
     res = solver.solve()
     assert res.converged, "Shallow Arch snap-through benchmark failed to converge!"
@@ -54,8 +54,7 @@ def run_shallow_arch(
     )
     print(
         f"  Final (State C) at step {res.nsteps - 1}: u={crown_disp[-1]:.2f}, "
-        f"R={react_force[-1]:.6f} (MATLAB DNN: {ref['shallow_ann_load'][-1]:.6f}, "
-        f"MATLAB Homo: {ref['shallow_homo_load'][-1]:.6f})"
+        f"R={react_force[-1]:.6f} (Direct FE2: {ref['shallow_homo_load'][-1]:.6f})"
     )
     print(
         f"  Final field errors vs direct FE2: max(err_F)={err_F['max_pct']:.3f}%, "

@@ -7,7 +7,7 @@ Architectures (Feng, Zhang & Khandelwal, Computers & Structures 263, 2022):
     - Block Type 4 (``block4``): FC -> Conv1D(ReLU) -> Conv1D(linear) + ResNet skip
     - Block Type 5 (``block5``): Conv1D(ReLU) -> Conv1D(linear) + ResNet skip -> FC
 
-Includes exact weight export to the NumPy/MATLAB dictionary layout used by
+Includes exact weight export to the NumPy dictionary layout used by
 ``MultiscaleDNNSurrogate`` so trained models plug directly into the FE2 solver.
 """
 
@@ -21,9 +21,9 @@ import torch.nn.functional as F
 
 
 class _SamePadConv1d(nn.Module):
-    """1D convolution with TensorFlow/MATLAB-compatible asymmetric right-biased equal padding.
+    """1D convolution with right-biased equal padding matching the pure-NumPy analytical layer.
 
-    For kernel_size=2 (npad=1), pads (0, 1) matching ``conv_1d.m`` and Keras ``padding='same'``.
+    For kernel_size=2 (npad=1), pads (0, 1) to preserve sequence length.
     """
 
     def __init__(self, in_channels: int, out_channels: int, kernel_size: int = 2) -> None:
@@ -111,7 +111,7 @@ class ConstitutiveDNN(nn.Module):
         return self.out_layer(h)
 
     def export_numpy_weights(self) -> Dict[str, Any]:
-        """Export Block 4 or Block 5 weights to the exact MATLAB/NumPy dictionary structure.
+        """Export Block 4 or Block 5 weights to the pure-NumPy surrogate dictionary layout.
 
         PyTorch Linear weights are (out, in) -> transposed to (in, out).
         PyTorch Conv1d weights are (out_ch, in_ch, fs) -> transposed to (fs, in_ch, out_ch).

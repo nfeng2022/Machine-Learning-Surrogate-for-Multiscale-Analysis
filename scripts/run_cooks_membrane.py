@@ -31,7 +31,7 @@ def run_cooks_membrane(
     output_dir: Path = REPO_ROOT / "results" / "cooks_membrane",
     export_rve_point_a: bool = True,
 ) -> dict:
-    ref = np.load(DATA_DIR / "reference" / "matlab_reference_curves.npz")
+    ref = np.load(DATA_DIR / "reference" / "fe2_reference_curves.npz")
     tag = "cook90" if abs(rot_deg - 90.0) < 1e-6 else "cook0"
 
     solver = make_cooks_membrane_solver(rot_deg=rot_deg, mode=mode, verbose=True)
@@ -53,8 +53,8 @@ def run_cooks_membrane(
 
     print(
         f"\n[Cook's Membrane | rot={rot_deg:.0f} deg | {mode}] "
-        f"Tip u_y = {tip_disp[-1]:.6f} (MATLAB DNN: {ref[f'{tag}_ann_disp'][-1]:.6f}, "
-        f"MATLAB Homo: {ref[f'{tag}_homo_disp'][-1]:.6f}) | {res.elapsed_seconds:.2f}s"
+        f"Tip u_y = {tip_disp[-1]:.6f} (Direct FE2: {ref[f'{tag}_homo_disp'][-1]:.6f}) "
+        f"| {res.elapsed_seconds:.2f}s"
     )
     print(
         f"  Field errors vs direct FE2: max(err_F)={err_F['max_pct']:.3f}% "

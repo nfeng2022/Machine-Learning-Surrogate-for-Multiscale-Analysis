@@ -1,6 +1,6 @@
 """FEAP / Abaqus-converted mesh reader for macroscale BVPs and periodic RVEs.
 
-Ports ``get_input_data.m`` and ``get_input_data_unitcell.m`` from CPSSL-FEA.
+Reads macroscale boundary-value problem meshes and multi-phase periodic RVE meshes.
 """
 
 from __future__ import annotations
@@ -210,10 +210,10 @@ def _read_feap_file(file_path: str | Path, is_unitcell: bool) -> MeshData:
 
 
 def read_macro_mesh(file_path: str | Path) -> MeshData:
-    """Read a macroscale BVP mesh file (ports ``get_input_data.m``)."""
+    """Read a macroscale BVP mesh file."""
     return _read_feap_file(file_path, is_unitcell=False)
 
 
 def read_unitcell_mesh(file_path: str | Path) -> MeshData:
-    """Read a microscale periodic RVE mesh file (ports ``get_input_data_unitcell.m``)."""
+    """Read a microscale periodic RVE mesh file."""
     return _read_feap_file(file_path, is_unitcell=True)

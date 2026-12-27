@@ -1,6 +1,6 @@
 """Periodic boundary conditions and Lagrange-multiplier constraints for 2D RVEs.
 
-Ports ``assign_dof_unitcell.m`` supporting all six RVE geometries:
+Supports all six periodic RVE geometries:
     - ``rectangular`` (Unit Cell 1: 3-phase square/ellipse/circle RVE)
     - ``rectangular_nocnode``
     - ``hexagonal`` (Unit Cell 2: 2-phase leaf/flower hexagonal RVE)
@@ -49,11 +49,7 @@ def _collinear_nodes(coords: np.ndarray, p1: np.ndarray, p2: np.ndarray, tola: f
 
 
 def build_periodic_rve(mesh: MeshData, rve_shape: str, thickness: float = 1.0, tol: float = 1e-6) -> PeriodicRVE:
-    """Identify periodic boundary node pairs and assemble constraint matrices.
-
-    Matches the exact pairing, sign conventions, and column-major vector ordering
-    of ``assign_dof_unitcell.m``.
-    """
+    """Identify periodic boundary node pairs and assemble Lagrange-multiplier constraint matrices."""
     coords = mesh.coords
     nnodes = mesh.nnodes
     nele = mesh.nele
@@ -247,13 +243,13 @@ def build_periodic_rve(mesh: MeshData, rve_shape: str, thickness: float = 1.0, t
     n_pair = len(all_pairs)
     ntotal = ndof + 2 + 2 * n_pair
 
-    # M1 (2 x ndof): -u_fix = 0  (exact sign matching assign_dof_unitcell.m)
+    # M1 (2 x ndof): -u_fix = 0  (rigid-body translation constraint)
     M1 = sp.csc_matrix(
         (-np.ones(2, dtype=np.float64), (np.array([0, 1]), np.array([2 * node_fix, 2 * node_fix + 1]))),
         shape=(2, ndof),
     )
 
-    # M2 (2*n_pair x ndof): +u_neg - u_pos = -L*(F - I)  (exact sign matching assign_dof_unitcell.m)
+    # M2 (2*n_pair x ndof): +u_neg - u_pos = -L*(F - I)  (periodic boundary constraint)
     pair_rows = np.arange(2 * n_pair, dtype=np.int64)
     neg_dofs = np.empty(2 * n_pair, dtype=np.int64)
     pos_dofs = np.empty(2 * n_pair, dtype=np.int64)

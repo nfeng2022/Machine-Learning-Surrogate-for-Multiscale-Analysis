@@ -1,6 +1,6 @@
 """Machine Learning Surrogates for Finite-Strain Multiscale (FE2) Analysis.
 
-Full Python port of the MATLAB/TensorFlow research codebase accompanying:
+Python + PyTorch computational mechanics and SciML framework accompanying:
     N. Feng, G. Zhang, and K. Khandelwal,
     "Finite strain FE2 analysis with data-driven homogenization using deep
     neural networks", Computers & Structures, 263 (2022) 106742.

@@ -1,8 +1,4 @@
-"""Macroscale finite-strain nonlinear FE2 solver (DNN surrogate or direct homogenization).
-
-Ports ``assign_dof.m``, ``assemble_macro_mesh.m``, ``macro_element_fsolid_2d.m``,
-``newt_raphson.m``, ``global_nonlinear_solver_fe2.m``, and ``update_nodal_data.m``.
-"""
+"""Macroscale finite-strain nonlinear FE2 solver (DNN surrogate or direct homogenization)."""
 
 from __future__ import annotations
 
@@ -25,7 +21,7 @@ from fe2_surrogate.surrogate.numpy_model import (
 
 @dataclass
 class MacroSolverConfig:
-    """Nonlinear solver controls matching MATLAB ``model_property_cards.m``."""
+    """Nonlinear solver controls for fixed/adaptive load and displacement control."""
 
     scheme_type: int = 2          # 1: fixed step NR, 2: variable step NR, 6: all-DOFs prescribed monotonic
     disp_control: bool = False    # True enables elastic/tangent predictor for displacement control
@@ -109,7 +105,7 @@ class MacroFE2Solver:
             mesh, int_pts=self.cfg.int_pts, thickness=self.cfg.thickness
         )
 
-        # DOF classification matching assign_dof.m
+        # Classify free, prescribed, and fixed DOFs
         self.ndof = mesh.ndof
         supp_mask = mesh.support_flags.reshape(-1).astype(bool)
         self.supp_dof = np.flatnonzero(supp_mask)
@@ -196,7 +192,7 @@ class MacroFE2Solver:
         Kg_prev: Optional[sp.csc_matrix],
         is_first_step: bool,
     ) -> Tuple[bool, np.ndarray, Optional[sp.csc_matrix], np.ndarray, np.ndarray, np.ndarray, int, List[float]]:
-        """Execute one macroscopic Newton-Raphson load step (ports ``newt_raphson.m``)."""
+        """Execute one macroscopic Newton-Raphson load step."""
         free = self.free_dof
         supp = self.supp_dof
         Us_new = self.Us_ref * load_factor
@@ -323,7 +319,7 @@ class MacroFE2Solver:
                     print(f"  {s:4d}   {lf:9.4f}   {nit:4d}   {thist[-1] if thist else 0.0:11.4e}")
 
         elif self.cfg.scheme_type == 6:
-            # Prescribed all-DOFs monotonic (no NR iterations, matching case 6 of global_nonlinear_solver_fe2.m)
+            # Prescribed all-DOFs monotonic loading (single-element path evaluation)
             incr = self.cfg.ini_incr
             lf_prev = 0.0
             s = 1
@@ -342,7 +338,7 @@ class MacroFE2Solver:
                 s += 1
 
         elif self.cfg.scheme_type == 2:
-            # Adaptive variable-step Newton-Raphson (matching case 2 of global_nonlinear_solver_fe2.m)
+            # Adaptive variable-step Newton-Raphson solver
             incr = self.cfg.ini_incr
             lf_prev = 0.0
             s = 1

@@ -1,4 +1,4 @@
-"""Unified loaders for MATLAB .mat (v5 and v7.3/HDF5) and NumPy .npz weights and datasets."""
+"""Unified loaders for HDF5, .mat, and NumPy .npz weights and datasets."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ class SurrogateDataset:
 
 
 def load_model_weights(weights_path: str | Path) -> Dict[str, Any]:
-    """Load trained DNN weights dictionary from a MATLAB ``.mat`` or NumPy ``.npz`` file."""
+    """Load trained DNN weights dictionary from a ``.mat`` or NumPy ``.npz`` file."""
     path = Path(weights_path)
     if path.suffix == ".npz":
         raw = np.load(str(path), allow_pickle=True)
@@ -58,7 +58,7 @@ def load_norm_stat(norm_path: str | Path) -> Dict[str, np.ndarray]:
 
 
 def load_testing_data(test_path: str | Path) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Load ``(Cmac_test, Smac_test, CMmac_test)`` from MATLAB ``testing_data.mat``."""
+    """Load ``(Cmac_test, Smac_test, CMmac_test)`` from a ``testing_data.mat`` archive."""
     mat = sio.loadmat(str(test_path))
     C = np.asarray(mat["Cmac_test"], dtype=np.float64)
     S = np.asarray(mat["Smac_test"], dtype=np.float64)
@@ -67,7 +67,7 @@ def load_testing_data(test_path: str | Path) -> Tuple[np.ndarray, np.ndarray, np
 
 
 def _orient_samples(arr: np.ndarray, expected_cols: int) -> np.ndarray:
-    """Ensure 2D array has shape ``(N, expected_cols)`` (handles HDF5 MATLAB transpose)."""
+    """Ensure 2D array has shape ``(N, expected_cols)`` (handles column-major HDF5 layout)."""
     a = np.asarray(arr, dtype=np.float64)
     if a.ndim != 2:
         raise ValueError(f"Expected 2D array with {expected_cols} columns, got shape {a.shape}")
@@ -86,7 +86,7 @@ def _read_h5_split(
     ds = h5f[key]
     if ds.ndim != 2:
         return None
-    # MATLAB v7.3 HDF5 stores (N, D) as (D, N)
+    # Column-major HDF5 archives store (N, D) as (D, N)
     if ds.shape[0] == expected_cols and ds.shape[1] != expected_cols:
         arr = ds[:, :max_rows] if max_rows is not None else ds[:]
         return np.ascontiguousarray(np.asarray(arr, dtype=np.float64).T)
@@ -99,10 +99,10 @@ def load_training_dataset(
     max_train_samples: Optional[int] = None,
     max_eval_samples: Optional[int] = None,
 ) -> SurrogateDataset:
-    """Load training/validation/testing constitutive dataset from ``.npz`` or MATLAB ``.mat`` (v5 or v7.3 HDF5).
+    """Load training/validation/testing constitutive dataset from ``.npz`` or HDF5 / ``.mat`` archives.
 
     Supported schemas:
-      - MATLAB v7.3 / v5 training archives (e.g. ``rve_3phase_CSCM.mat``):
+      - Split training archives (e.g. ``rve_3phase_CSCM.mat``):
         ``Cmac_train``, ``Smac_train``, ``CMmac_train`` (+ optional ``*_val``, ``*_test``)
       - ``run_data_generation.py`` NumPy archives (``.npz``):
         ``train_Cmac``, ``train_Smac``, ``train_CMmac`` (+ optional ``val_*``, ``test_*``)
@@ -141,7 +141,7 @@ def load_training_dataset(
             CM_test=_pick(("CMmac_test", "test_CMmac", "CM_test"), 9, max_eval_samples),
         )
 
-    # Try MATLAB v7.3 HDF5 first (zero extra deps beyond h5py)
+    # Try HDF5 container first (zero extra deps beyond h5py)
     if h5py.is_hdf5(str(path)):
         with h5py.File(str(path), "r") as f:
             C_tr = _read_h5_split(f, "Cmac_train", 3, max_train_samples)
@@ -166,7 +166,7 @@ def load_training_dataset(
                 CM_test=_read_h5_split(f, "CMmac_test", 9, max_eval_samples),
             )
 
-    # Standard MATLAB v5 .mat
+    # Standard v5 .mat archive
     mat = sio.loadmat(str(path))
     if "Cmac_train" in mat and "Smac_train" in mat:
         def _v5(key: str, cols: int, limit: Optional[int]) -> Optional[np.ndarray]:
