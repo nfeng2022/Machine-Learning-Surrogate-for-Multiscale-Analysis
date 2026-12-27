@@ -86,18 +86,13 @@ To enforce **frame indifference (objectivity)** automatically without data augme
 ```
 
 ```mermaid
-flowchart TD
-    A["1. Macro Deformation F_bar (2×2)  →  Optional Rotation Q(α) & C_bar = F'^T F' (3×1)  →  Z-Score Normalize"]
-    B["2. 3× ResNet-1D-CNN Blocks: FC(80, ReLU) + 2×Conv1D(k=2, c=32) + Residual Skip"]
-    C["3a. Linear Output FC(80→3) + Un-normalize<br/>2nd PK Stress S_bar (3×1)"]
-    D["3b. Matrix-Free Analytical Backpropagation<br/>Exact Material Tangent dS_bar / dC_bar (3×3)"]
-    E["4. Continuum Push-Forward & Un-rotate  →  1st PK Stress P_bar (4×1) & Mixed Tangent A_bar (4×4)"]
-
-    A --> B
-    B --> C
-    B -.-> D
-    C --> E
-    D -.-> E
+flowchart LR
+    A["Macro F_bar (2×2)<br/>Rotation Q(α)<br/>C_bar = F'^T F'"] --> B["Z-Score<br/>Norm"]
+    B --> C["3× ResNet-1D-CNN<br/>FC(80, ReLU)<br/>+ 2×Conv1D(k=2, c=32)<br/>+ Skip"]
+    C --> D["Linear FC(80→3)<br/>+ Un-normalize<br/>S_bar (3×1)"]
+    C -.-> E["Matrix-Free Backprop<br/>Exact Jacobian<br/>dS_bar / dC_bar (3×3)"]
+    D --> F["Push-Forward<br/>& Un-rotate<br/>P_bar (4×1), A_bar (4×4)"]
+    E -.-> F
 ```
 
 ---
