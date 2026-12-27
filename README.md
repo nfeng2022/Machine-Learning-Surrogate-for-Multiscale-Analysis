@@ -85,15 +85,7 @@ To enforce **frame indifference (objectivity)** automatically without data augme
 \bar{\mathbf{A}} = (\bar{\mathbf{S}}^\top \otimes \mathbf{I}_2) + (\mathbf{I}_2 \otimes \bar{\mathbf{F}})\left(2\frac{\partial \bar{\mathbf{S}}}{\partial \bar{\mathbf{C}}}\right)(\mathbf{I}_2 \otimes \bar{\mathbf{F}}^\top)
 ```
 
-```mermaid
-flowchart LR
-    A["Macro F_bar (2×2)<br/>Rotation Q(α)<br/>C_bar = F'^T F'"] --> B["Z-Score<br/>Norm"]
-    B --> C["3× ResNet-1D-CNN<br/>FC(80, ReLU)<br/>+ 2×Conv1D(k=2, c=32)<br/>+ Skip"]
-    C --> D["Linear FC(80→3)<br/>+ Un-normalize<br/>S_bar (3×1)"]
-    C -.-> E["Matrix-Free Backprop<br/>Exact Jacobian<br/>dS_bar / dC_bar (3×3)"]
-    D --> F["Push-Forward<br/>& Un-rotate<br/>P_bar (4×1), A_bar (4×4)"]
-    E -.-> F
-```
+![Frame-Indifferent Constitutive Surrogate & Matrix-Free Analytical Tangent Pipeline](docs/surrogate_architecture.png)
 
 ---
 
@@ -288,6 +280,7 @@ Machine-Learning-Surrogate-for-Multiscale-Analysis/
 │   ├── ARCHITECTURE.md                  # Detailed MATLAB/TF1-to-Python architecture guide
 │   ├── PARAVIEW_GUIDE.md                # ParaView GUI & headless rendering guide
 │   ├── animations/                      # Generated ParaView multiscale GIF animations
+│   ├── surrogate_architecture.png       # Frame-indifferent surrogate & analytical tangent schematic
 │   ├── dnn_surrogate_validation.png     # Parity plots for UC1 & UC2 (S and dS/dC)
 │   ├── benchmarks_summary.png           # Load-displacement & stretch-envelope summary
 │   └── cpu_speedup.png                  # CPU speedup plots (UC1 & UC2)
