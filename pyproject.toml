@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fe2-surrogate"
+version = "2.0.0"
+description = "Machine Learning Surrogates for Finite-Strain Multiscale (FE2) Analysis with ParaView Visualization"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Nan Feng"},
+    {name = "Guodong Zhang"},
+    {name = "Kapil Khandelwal"},
+]
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+    "h5py>=3.9",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+training = ["torch>=2.1"]
+dev = ["pytest>=7.4"]
+
+[tool.setuptools.packages.find]
+include = ["fe2_surrogate*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"
