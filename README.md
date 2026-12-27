@@ -28,7 +28,7 @@ Frame-indifferent constitutive evaluation with arbitrary microstructure orientat
 ![Cook's Membrane Rotation and Point-A RVE Animation](docs/animations/cooks_membrane_rotation.gif)
 
 ### 3. Multiscale Arch Bridge with Hexagonal Leaf-Inclusion RVE (Unit Cell 2)
-Full symmetric arch structure (629×2 Q4 macro elements) with **tracked Point A** (Paper Figs. 35 & 40) powered by a 2-phase periodic hexagonal clover/leaf microstructure (14,008 T3 micro elements per RVE), achieving **9,400× – 23,300× speedup** per Gauss point over direct homogenization:
+Full symmetric arch structure (629×2 Q4 macro elements) with **tracked Point A** (Paper Figs. 35 & 40) powered by a 2-phase periodic hexagonal clover/leaf microstructure (14,008 T3 micro elements per RVE), achieving **9,439× – 23,389× speedup** per Gauss point over direct homogenization:
 
 ![Arch Bridge and Hexagonal Flower RVE Animation](docs/animations/arch_bridge_multiscale.gif)
 
@@ -43,7 +43,7 @@ Direct vectorized Python finite-strain computational homogenization of 2×2 peri
 
 1. [What's Inside (Full MATLAB → Python Port)](#whats-inside-full-matlab--python-port)
 2. [Methodology & Surrogate Architecture](#methodology--surrogate-architecture)
-3. [Surrogate Model Training (PyTorch Sobolev H¹)](#surrogate-model-training-pytorch-sobolev-h1)
+3. [Surrogate Model Training (PyTorch Sobolev)](#surrogate-model-training-pytorch-sobolev)
 4. [Quantitative Verification & Benchmarks](#quantitative-verification--benchmarks)
 5. [Quick Start](#quick-start)
 6. [Repository Structure](#repository-structure)
@@ -59,7 +59,7 @@ All MATLAB (`CPSSL-FEA`) and legacy TensorFlow 1.x scripts from the research stu
 
 - **Microscale Computational Homogenization (`fe2_surrogate/fea/homogenization.py`, `rve_bc.py`, `materials.py`, `elements.py`)**:
   - Vectorized 2D plane-strain finite-strain assembly for **Q4** (4-node bilinear quad) and **T3** (3-node linear triangle) meshes with regularized compressible Neo-Hookean hyperelastic phases: $`\psi = \frac{1}{2}\kappa(J-1)^2 + \frac{\mu}{2}(\hat{I}_1 - 3)`$.
-  - Exact Lagrange-multiplier periodic boundary conditions supporting **rectangular, hexagonal, vertical-hexagonal, and parallelogram** RVEs, computing exact homogenized 1st PK stress $`\bar{\mathbf{P}} = \frac{1}{V}\mathbf{L}_{\mathrm{mat}}^\top \boldsymbol{\mu}`$ and mixed tangent $`\bar{\mathbf{A}} = -\frac{1}{V}\hat{\mathbf{L}}_{\mathrm{mat}}^\top \mathbf{J}_T^{-1} \hat{\mathbf{L}}_{\mathrm{mat}}`$.
+  - Exact Lagrange-multiplier periodic boundary conditions supporting **6 periodic RVE topologies** (rectangular, hexagonal, vertical-hexagonal, and parallelogram, including corner-node-free variants), computing exact homogenized 1st PK stress $`\bar{\mathbf{P}} = \frac{1}{V}\mathbf{L}_{\mathrm{mat}}^\top \boldsymbol{\mu}`$ and mixed tangent $`\bar{\mathbf{A}} = -\frac{1}{V}\hat{\mathbf{L}}_{\mathrm{mat}}^\top \mathbf{J}_T^{-1} \hat{\mathbf{L}}_{\mathrm{mat}}`$.
 - **Radial LHS & Uniform Grid Dataset Generation (`fe2_surrogate/data_generation/sampling.py`)**:
   - Latin Hypercube Sampling in $`(\alpha, \theta) \in [0, 2\pi) \times [0, \pi/2)`$ with proportional radial ray-to-box step allocation in principal stretch space $`[\bar{\lambda}_{\min}, \bar{\lambda}_{\max}]^2 = [0.5, 2.0]^2`$, plus uniform $`(\bar{\lambda}_1, \bar{\lambda}_2, \theta)`$ testing grids.
 - **Pure-NumPy Analytical DNN Surrogate (`fe2_surrogate/surrogate/numpy_model.py`)**:
@@ -86,18 +86,30 @@ To enforce **frame indifference (objectivity)** automatically without data augme
 ```
 
 ```mermaid
-flowchart LR
-    A["Macro Deformation<br/>F_bar (2×2)"] --> B["Optional Rotation Q(α)<br/>& C_bar = F'^T F' (3×1)"]
-    B --> C["Z-Score<br/>Normalize"]
-    C --> D["3× ResNet-1D-CNN Blocks<br/>FC(80, ReLU) + 2×Conv1D(k=2, c=32)<br/>+ Skip Connection"]
-    D --> E["Linear Output<br/>FC(80→3) + Un-norm"]
-    E --> F["Push-Forward & Un-rotate<br/>P_bar (4×1), A_bar (4×4)"]
-    D -. "Exact Matrix-Free<br/>Analytical Jacobian dS/dC" .-> F
+flowchart TD
+    subgraph IN["1. Frame-Indifferent Input"]
+        direction LR
+        A["Macro Deformation<br/>F_bar (2×2)"] --> B["Optional Rotation Q(α)<br/>& C_bar = F'^T F' (3×1)"]
+        B --> C["Z-Score<br/>Normalize"]
+    end
+
+    subgraph NET["2. Sobolev-Trained ResNet-1D-CNN Surrogate"]
+        direction LR
+        D["3× ResNet-1D-CNN Blocks<br/>FC(80, ReLU) + 2×Conv1D(k=2, c=32)<br/>+ Residual Skip Connection"] --> E["Linear Output<br/>FC(80→3) + Un-normalize<br/>S_bar (3×1)"]
+    end
+
+    subgraph OUT["3. Continuum Push-Forward"]
+        F["Push-Forward & Un-rotate<br/>1st PK Stress P_bar (4×1) & Mixed Tangent A_bar (4×4)"]
+    end
+
+    C --> D
+    E --> F
+    D -. "Exact Matrix-Free Analytical Jacobian dS/dC" .-> F
 ```
 
 ---
 
-## Surrogate Model Training (PyTorch Sobolev H¹)
+## Surrogate Model Training (PyTorch Sobolev)
 
 The legacy TensorFlow 1.x Sobolev training and post-processing scripts (`3denseconv_derivative_constraint_*.py`, `post_process_trained_model*.py`) have been completely modernized into a float64-accurate PyTorch 2.x training pipeline:
 
@@ -295,6 +307,8 @@ Machine-Learning-Surrogate-for-Multiscale-Analysis/
 ├── trained_model/                       # Original MATLAB reference surrogate (.m & .mat)
 ├── testing_data/                        # Original 100-state testing_data.mat
 ├── dnn_material_test.m                  # Original MATLAB test driver
+├── arch_problem.png                     # Archived paper reference figure (arch setup)
+├── arch_results.png                     # Archived paper reference figure (arch stress comparison)
 ├── paper/                               # Published Computers & Structures (2022) PDF
 ├── pyproject.toml
 ├── requirements.txt

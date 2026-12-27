@@ -60,7 +60,7 @@ To guarantee bit-for-bit algorithmic parity with MATLAB (`CPSSL-FEA`):
 - **Column-major 2D tensor flattening**:
 
 ```math
-\operatorname{vec}(\mathbf{F}) = [F_{11},\; F_{21},\; F_{12},\; F_{22}]^\top, \qquad \operatorname{vec}(\mathbf{P}) = [P_{11},\; P_{21},\; P_{12},\; P_{22}]^\top
+\mathrm{vec}(\mathbf{F}) = [F_{11},\; F_{21},\; F_{12},\; F_{22}]^\top, \qquad \mathrm{vec}(\mathbf{P}) = [P_{11},\; P_{21},\; P_{12},\; P_{22}]^\top
 ```
 
 - **Symmetric 3-component material vectors**:
