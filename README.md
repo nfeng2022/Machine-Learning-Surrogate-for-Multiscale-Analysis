@@ -86,7 +86,7 @@ To enforce **frame indifference (objectivity)** automatically without data augme
 \bar{\mathbf{A}} = (\bar{\mathbf{S}}^\top \otimes \mathbf{I}_2) + (\mathbf{I}_2 \otimes \bar{\mathbf{F}})\left(2\frac{\partial \bar{\mathbf{S}}}{\partial \bar{\mathbf{C}}}\right)(\mathbf{I}_2 \otimes \bar{\mathbf{F}}^\top)
 ```
 
-![Frame-Indifferent FE² Constitutive Surrogate & Exact Analytical Tangent Pipeline](docs/surrogate_architecture.png)
+![Frame-Indifferent FE² Constitutive Surrogate & Analytical Tangent Pipeline](docs/methodology_flowchart.png)
 
 ---
 
@@ -305,7 +305,7 @@ Machine-Learning-Surrogate-for-Multiscale-Analysis/
 │   ├── ARCHITECTURE.md                  # Software architecture & mathematical reference
 │   ├── PARAVIEW_GUIDE.md                # ParaView GUI & headless rendering guide
 │   ├── animations/                      # Generated ParaView multiscale GIF animations
-│   ├── surrogate_architecture.png       # Methodology & surrogate architecture flowchart
+│   ├── methodology_flowchart.png        # Methodology & surrogate architecture flowchart
 │   ├── dnn_surrogate_validation.png     # Parity plots for UC1 & UC2 (S and dS/dC)
 │   ├── benchmarks_summary.png           # Load-displacement & stretch-envelope summary
 │   └── cpu_speedup.png                  # CPU speedup plots (UC1 & UC2)
